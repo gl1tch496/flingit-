@@ -24,7 +24,7 @@ export default function ReceivePage() {
       <FileRow
         key={file.id}
         name={file.name}
-        detail={`${formatSize(file.received)} of ${formatSize(file.total)}`}
+        detail={`${formatSize(file.received)} of ${formatSize(file.total)}, ${formatSize(file.speed)}/s`}
         progress={file.total > 0 ? file.received / file.total : 0}
       />
     )),

@@ -56,6 +56,10 @@ pub struct Incoming {
     pub name: String,
     pub received: u64,
     pub total: u64,
+    /// Average bytes per second.
+    pub speed: u64,
+    #[serde(skip)]
+    pub started: Instant,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -266,6 +270,8 @@ impl Transfers {
         self.update(token, |inner| {
             if let Some(item) = inner.snapshot.incoming.iter_mut().find(|i| i.id == id) {
                 item.received = received;
+                let seconds = item.started.elapsed().as_secs_f64().max(0.001);
+                item.speed = (received as f64 / seconds) as u64;
             }
             let due = inner
                 .last_progress

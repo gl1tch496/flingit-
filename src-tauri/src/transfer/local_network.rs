@@ -11,7 +11,7 @@ use std::{
     pin::Pin,
     sync::Arc,
     task::{Context as TaskContext, Poll},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use axum::{
@@ -24,6 +24,7 @@ use axum::{
     middleware::{self, Next},
     response::{IntoResponse, Response},
     routing::{get, post},
+    serve::ListenerExt,
     Json, Router,
 };
 use qrcode::{Color, EcLevel, QrCode};
@@ -50,7 +51,7 @@ use crate::{
 
 const MAX_UPLOADS: usize = 4;
 /// How much of a file is read from disk at once.
-const READ_SIZE: usize = 512 * 1024;
+const READ_SIZE: usize = 2 * 1024 * 1024;
 /// An upload that sends nothing for this long is given up.
 const STALL_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -94,6 +95,10 @@ pub async fn start(transfers: Arc<Transfers>, folder: PathBuf) -> Result<(), App
         return Ok(());
     }
 
+    // Sends small answers at once instead of waiting to fill a packet.
+    let listener = listener.tap_io(|connection| {
+        let _ = connection.set_nodelay(true);
+    });
     let service = router(context).into_make_service_with_connect_info::<SocketAddr>();
     tauri::async_runtime::spawn(async move {
         let result = axum::serve(listener, service)
@@ -382,6 +387,10 @@ const NOT_SAVED: Refusal = Refusal(
     StatusCode::INTERNAL_SERVER_ERROR,
     "The computer could not save it",
 );
+const NO_SPACE: Refusal = Refusal(
+    StatusCode::INSUFFICIENT_STORAGE,
+    "The computer does not have enough free space",
+);
 const NOT_READ: Refusal = Refusal(
     StatusCode::INTERNAL_SERVER_ERROR,
     "The computer could not read this file",
@@ -437,12 +446,16 @@ async fn receive_file(
             name: name.clone(),
             received: 0,
             total,
+            speed: 0,
+            started: Instant::now(),
         },
     );
 
     let mut file = File::create_new(partial.path())
         .await
         .map_err(|_| NOT_SAVED)?;
+    // Reserving the space first avoids a full disk halfway and a scattered file.
+    file.set_len(total).await.map_err(|_| NO_SPACE)?;
     let mut first_bytes = Vec::with_capacity(storage::HEADER_LEN);
     let mut checked = false;
     let mut received = 0u64;

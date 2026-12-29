@@ -40,7 +40,7 @@ A window can only call the commands its capability allows.
 
 1. `open_link` picks the computer's address on the current network, creates a random secret and starts a small web server (`transfer/local_network.rs`).
 2. The UI draws the link as a QR code. The phone opens it and gets the page in `transfer/phone/`.
-3. The page sends each file as the raw request body, one at a time. Rust writes it to a temporary file, checks the format and the size, then gives it its real name.
+3. The page sends each file as the raw request body, up to three at once. Rust reserves the disk space, writes it to a temporary file, checks the format and the size, then gives it its real name.
 4. `Transfers` holds the state and sends a full snapshot to the UI after every change, through the channel from `watch_transfers`.
 5. `share_files` opens the system file picker, from Rust only. The phone page asks for the list of shared files every two seconds and downloads them by random id. They are streamed from disk, so their size does not matter, and byte ranges let phones play and skip through videos.
 6. `close_link` ends the server, the secret and any unfinished upload.

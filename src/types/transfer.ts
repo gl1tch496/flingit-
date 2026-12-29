@@ -18,6 +18,8 @@ export interface IncomingFile {
   name: string;
   received: number;
   total: number;
+  /** Average bytes per second. */
+  speed: number;
 }
 
 export interface TransferLink {

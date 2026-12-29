@@ -2,6 +2,8 @@ const list = document.querySelector("#files");
 const summary = document.querySelector("#summary");
 const queue = [];
 const counts = { total: 0, sent: 0, failed: 0 };
+/** The computer accepts up to four uploads at once. */
+const SENDERS = 3;
 let sending = false;
 
 for (const input of document.querySelectorAll('input[type="file"]')) {
@@ -38,13 +40,21 @@ function add(file) {
   counts.total += 1;
 }
 
-/** Sends one file at a time, so a slow network is never flooded. */
+/** Sends a few files at once, because small ones mostly wait for answers. */
 async function sendAll() {
-  if (sending) return;
+  if (sending) return showSummary();
   sending = true;
+  showSummary();
+  await Promise.all(Array.from({ length: SENDERS }, sendNext));
+  sending = false;
+  // Files can be added just as the last one ends.
+  if (queue.length > 0) return sendAll();
+  showSummary();
+}
+
+async function sendNext() {
   let item;
   while ((item = queue.shift())) {
-    showSummary();
     try {
       await send(item);
       item.state.textContent = "Sent";
@@ -55,9 +65,8 @@ async function sendAll() {
       counts.failed += 1;
     }
     item.progress.remove();
+    showSummary();
   }
-  sending = false;
-  showSummary();
 }
 
 /** Sends the file itself, so its bytes are never changed. */
@@ -85,7 +94,7 @@ function showSummary() {
   const { total, sent, failed } = counts;
   const failedText = failed ? `, ${failed} not sent` : "";
   summary.textContent = sending
-    ? `Sending ${sent + failed + 1} of ${total}. Keep this page open.`
+    ? `${sent + failed} of ${total} done. Keep this page open and the screen on.`
     : `${sent} of ${total} sent${failedText}.`;
 }
 
