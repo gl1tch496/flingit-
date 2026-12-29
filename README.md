@@ -1,24 +1,27 @@
+<p align="center">
+  <img src="docs/images/en/hero.webp" alt="Flingit. Move photos and videos between your phone and computer at original quality. A laptop shows a QR code and arriving files, next to a phone with the linked page." width="100%">
+</p>
+
 <h1 align="center">Flingit</h1>
 
 <p align="center">
-  <img src="docs/images/hero.webp" alt="Flingit moves photos and videos between your phone and computer at original quality. The desktop app shows a QR code next to files that are arriving, and a phone shows the linked page." width="100%">
-</p>
-
-<p align="center">
-  <b>An open source desktop app that moves photos and videos between iPhone or Android phones and your computer.</b><br>
+  An open source desktop app that moves photos and videos between your phone and your computer.<br>
   No cable, no account and no compression.
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-CBDBFF?style=flat-square&labelColor=141414" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/Phones-iPhone_and_Android-CBDBFF?style=flat-square&labelColor=141414" alt="Phones: iPhone and Android">
-  <img src="https://img.shields.io/badge/Languages-English_and_Arabic-CBDBFF?style=flat-square&labelColor=141414" alt="Languages: English and Arabic">
-  <img src="https://img.shields.io/badge/Status-Early_development-CBDBFF?style=flat-square&labelColor=141414" alt="Status: Early development">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-CBDBFF?style=for-the-badge&labelColor=141414" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/Phones-iPhone_%2B_Android-FDE6FA?style=for-the-badge&labelColor=141414" alt="Phones: iPhone and Android">
+  <img src="https://img.shields.io/badge/Status-Early_development-FFE3D6?style=for-the-badge&labelColor=141414" alt="Status: early development">
 </p>
 
 <p align="center">
-  <a href="#how-it-works">How it works</a> ·
-  <a href="#a-closer-look">Screenshots</a> ·
+  <b>English</b> · <a href="README.ar.md">العربية</a>
+</p>
+
+<p align="center">
+  <a href="#see-it-work">See it work</a> ·
+  <a href="#features">Features</a> ·
   <a href="#get-started">Get started</a> ·
   <a href="#settings">Settings</a> ·
   <a href="#contributing">Contributing</a>
@@ -27,62 +30,61 @@
 > [!NOTE]
 > Flingit is in early development and has no installer yet. It is developed on Windows. It still needs testing on macOS, Linux and more phones.
 
-## Why Flingit
+## See it work
 
 <p align="center">
-  <img src="docs/images/any-size.webp" alt="Any size. Photos and videos without a limit. Only your free disk space counts." width="32%">
-  <img src="docs/images/original.webp" alt="Original quality. Every byte arrives unchanged. Nothing is compressed or converted." width="32%">
-  <img src="docs/images/both-ways.webp" alt="Both ways. One QR code to receive from your phone and to send back to it." width="32%">
+  <img src="docs/images/en/transfer.gif" alt="Animation. The computer shows a QR code, the phone scans it, and three files arrive on the computer." width="100%">
 </p>
 
 <p align="center">
-  <img src="docs/images/no-app.webp" alt="No phone app. Scan with the camera. The page opens in the browser of the phone." width="32%">
-  <img src="docs/images/local.webp" alt="Stays local. Files move over your own Wi-Fi. No account and no cloud." width="32%">
-  <img src="docs/images/languages.webp" alt="English and Arabic. The whole app and the phone page, with a true right to left layout." width="32%">
-</p>
-
-## How it works
-
-<p align="center">
-  <img src="docs/images/step-1.webp" alt="1. Show the code. Open Receive or Send on your computer." width="32%">
-  <img src="docs/images/step-2.webp" alt="2. Scan it. Use the camera of your iPhone or Android phone." width="32%">
-  <img src="docs/images/step-3.webp" alt="3. Pick your files. They start moving right away, three at a time." width="32%">
+  <img src="docs/images/en/step-1.webp" alt="1. Show the code. Open Receive or Send on your computer." width="32%">
+  <img src="docs/images/en/step-2.webp" alt="2. Scan it. Use the camera of your iPhone or Android phone." width="32%">
+  <img src="docs/images/en/step-3.webp" alt="3. Pick your files. They start moving right away, three at a time." width="32%">
 </p>
 
 - **Both devices need the same Wi-Fi.** The first time, your firewall may ask whether Flingit may use the network.
 - **Received files** go to the `Flingit` folder inside your Pictures folder, unless you choose another one.
-- **Sent files** can be opened or saved on the phone. Videos can play without downloading them first.
 - **Stop** ends the link for good. The next QR code is always a new one.
+
+## Features
+
+<p align="center">
+  <img src="docs/images/en/any-size.webp" alt="Any size. Photos and videos with no limit except your free disk space." width="32%">
+  <img src="docs/images/en/original.webp" alt="Original quality. Every byte arrives unchanged. Nothing is compressed or converted." width="32%">
+  <img src="docs/images/en/both-ways.webp" alt="Both ways. One QR code to receive from your phone and to send back to it." width="32%">
+</p>
+
+<p align="center">
+  <img src="docs/images/en/no-app.webp" alt="No phone app. Scan with the camera. The page opens in the browser of the phone." width="32%">
+  <img src="docs/images/en/local.webp" alt="Stays local. Files move over your own Wi-Fi. No account and no cloud." width="32%">
+  <img src="docs/images/en/languages.webp" alt="English and Arabic. The whole app and the phone page, with a true right to left layout." width="32%">
+</p>
+
+<p align="center">
+  <img src="docs/images/en/send.webp" alt="Send to your phone. Choose files on the computer, open them on the phone." width="49%">
+  <img src="docs/images/en/phones.webp" alt="Works with iPhone and Android. Scan the code and the page opens in the browser." width="49%">
+</p>
 
 > [!TIP]
 > Phones may convert or compress a file before Flingit gets it. **Browse files** on the phone page helps to get the original. See [platform support](docs/platform-support.md).
 
-## A closer look
+### English and Arabic, one click apart
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/receive.webp" alt="The Receive page with a metallic QR code and files arriving" width="100%"><br><p align="center"><b>Receive</b>, with live speed</p></td>
-    <td width="50%"><img src="docs/images/send.webp" alt="The Send page with files that were opened on the phone" width="100%"><br><p align="center"><b>Send</b> to your phone</p></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/settings-arabic.webp" alt="The Settings page in Arabic, with the menu on the right" width="100%"><br><p align="center"><b>Arabic</b>, fully mirrored</p></td>
-    <td width="50%"><img src="docs/images/phone.webp" alt="The phone page with files to save and buttons to choose photos or videos" width="100%"><br><p align="center"><b>The phone page</b>, right in the browser</p></td>
-  </tr>
-</table>
-
-<sub>Screenshots show sample files.</sub>
+<p align="center">
+  <img src="docs/images/language.gif" alt="Animation. The Settings page switches from English to Arabic and back, and the whole layout mirrors." width="100%">
+</p>
 
 ## Built with
 
 <table align="center">
   <tr>
-    <td align="center" width="110"><a href="https://v2.tauri.app"><img src="docs/images/stack/tauri.svg" alt="" width="56"><br><b>Tauri 2</b></a><br><sub>App shell</sub></td>
-    <td align="center" width="110"><a href="https://www.rust-lang.org"><img src="docs/images/stack/rust.svg" alt="" width="56"><br><b>Rust</b></a><br><sub>Transfers</sub></td>
-    <td align="center" width="110"><a href="https://nextjs.org"><img src="docs/images/stack/nextdotjs.svg" alt="" width="56"><br><b>Next.js</b></a><br><sub>UI, static</sub></td>
-    <td align="center" width="110"><a href="https://react.dev"><img src="docs/images/stack/react.svg" alt="" width="56"><br><b>React</b></a><br><sub>Components</sub></td>
-    <td align="center" width="110"><a href="https://www.typescriptlang.org"><img src="docs/images/stack/typescript.svg" alt="" width="56"><br><b>TypeScript</b></a><br><sub>Strict types</sub></td>
-    <td align="center" width="110"><a href="https://tailwindcss.com"><img src="docs/images/stack/tailwindcss.svg" alt="" width="56"><br><b>Tailwind CSS</b></a><br><sub>Design tokens</sub></td>
-    <td align="center" width="110"><a href="https://pnpm.io"><img src="docs/images/stack/pnpm.svg" alt="" width="56"><br><b>pnpm</b></a><br><sub>Packages</sub></td>
+    <td align="center" width="110"><a href="https://v2.tauri.app"><img src="docs/images/stack/tauri.svg" alt="" width="56"><br><b>Tauri 2</b></a></td>
+    <td align="center" width="110"><a href="https://www.rust-lang.org"><img src="docs/images/stack/rust.svg" alt="" width="56"><br><b>Rust</b></a></td>
+    <td align="center" width="110"><a href="https://nextjs.org"><img src="docs/images/stack/nextdotjs.svg" alt="" width="56"><br><b>Next.js</b></a></td>
+    <td align="center" width="110"><a href="https://react.dev"><img src="docs/images/stack/react.svg" alt="" width="56"><br><b>React</b></a></td>
+    <td align="center" width="110"><a href="https://www.typescriptlang.org"><img src="docs/images/stack/typescript.svg" alt="" width="56"><br><b>TypeScript</b></a></td>
+    <td align="center" width="110"><a href="https://tailwindcss.com"><img src="docs/images/stack/tailwindcss.svg" alt="" width="56"><br><b>Tailwind CSS</b></a></td>
+    <td align="center" width="110"><a href="https://pnpm.io"><img src="docs/images/stack/pnpm.svg" alt="" width="56"><br><b>pnpm</b></a></td>
   </tr>
 </table>
 
@@ -177,6 +179,8 @@ Flingit's own code is available under the [MIT License](LICENSE). Some parts com
 - **Figtree**, the bundled font, uses the [SIL Open Font License 1.1](src/app/fonts/OFL.txt).
 - **Technology logos** are from [Simple Icons](https://simpleicons.org) and belong to their owners.
 
+<p align="center"><sub>Pictures and animations show the real interface with sample files. Waiting times are shortened.</sub></p>
+
 <p align="center">
-  <img src="docs/images/footer.webp" alt="Scan it. Fling it. Done." width="100%">
+  <img src="docs/images/en/footer.webp" alt="Scan it. Fling it. Done." width="100%">
 </p>
