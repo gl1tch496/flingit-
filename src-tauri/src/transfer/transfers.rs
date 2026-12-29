@@ -208,16 +208,26 @@ impl Transfers {
         }
     }
 
+    /// Adds a phone, or corrects its platform if it is already known.
     pub fn add_phone(&self, token: &str, phone: Phone) {
         self.update(token, |inner| {
             inner.last_used = Some(Instant::now());
             let phones = &mut inner.snapshot.phones;
-            if phones.iter().any(|known| known.address == phone.address) {
-                return false;
+            match phones.iter_mut().find(|p| p.address == phone.address) {
+                Some(known) if phone.platform.is_none() || known.platform == phone.platform => {
+                    return false;
+                }
+                Some(known) => known.platform = phone.platform,
+                None => phones.push(phone),
             }
-            phones.push(phone);
             true
         });
+    }
+
+    pub fn platform_of(&self, address: IpAddr) -> Option<Platform> {
+        let inner = self.lock();
+        let phone = inner.snapshot.phones.iter().find(|p| p.address == address);
+        phone?.platform
     }
 
     /// Offers more files. A file that is already offered is not added twice.
@@ -375,5 +385,21 @@ mod tests {
         assert!(transfers.is_open());
         transfers.close_if_unused("token", limit, after(700));
         assert!(!transfers.is_open());
+    }
+
+    #[test]
+    fn a_phone_can_correct_its_platform() {
+        let transfers = Transfers::default();
+        let link = Link {
+            url: String::new(),
+            qr: Vec::new(),
+        };
+        assert!(transfers.open("token".into(), link, oneshot::channel().0));
+        let address = IpAddr::from([192, 168, 1, 20]);
+        for platform in [None, Some(Platform::Ios), None] {
+            transfers.add_phone("token", Phone { address, platform });
+        }
+        assert_eq!(transfers.platform_of(address), Some(Platform::Ios));
+        assert_eq!(transfers.lock().snapshot.phones.len(), 1);
     }
 }

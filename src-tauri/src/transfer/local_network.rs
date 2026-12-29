@@ -188,6 +188,7 @@ fn router(context: Context) -> Router {
                 )
             }),
         )
+        .route(&format!("{base}/hello"), post(hello))
         .route(&format!("{base}/files"), post(receive_file))
         .route(&format!("{base}/shared"), get(list_shared))
         .route(&format!("{base}/shared/{{id}}"), get(send_file))
@@ -245,6 +246,28 @@ async fn page(
         include_bytes!("phone/index.html"),
     )
     .await
+}
+
+#[derive(Deserialize)]
+struct HelloQuery {
+    platform: Platform,
+}
+
+/// The page tells which phone it runs on. It knows better than the first
+/// request, because a browser that asks for desktop pages hides its phone.
+async fn hello(
+    State(context): State<Context>,
+    ConnectInfo(address): ConnectInfo<SocketAddr>,
+    Query(query): Query<HelloQuery>,
+) -> StatusCode {
+    context.transfers.add_phone(
+        &context.token,
+        Phone {
+            address: address.ip(),
+            platform: Some(query.platform),
+        },
+    );
+    StatusCode::NO_CONTENT
 }
 
 async fn list_shared(State(context): State<Context>) -> Json<Vec<SharedItem>> {
@@ -442,6 +465,7 @@ impl Drop for IncomingRow {
 /// Answers `200 OK` instead of `201 Created` if the computer already has the file.
 async fn receive_file(
     State(context): State<Context>,
+    ConnectInfo(address): ConnectInfo<SocketAddr>,
     Query(query): Query<FileQuery>,
     headers: HeaderMap,
     mut body: Body,
@@ -465,7 +489,11 @@ async fn receive_file(
             .as_deref()
             .and_then(storage::day_folder)
             .unwrap_or_default(),
-        Organize::Phone => platform_of(&headers).map_or("Other", Platform::label),
+        Organize::Phone => context
+            .transfers
+            .platform_of(address.ip())
+            .or_else(|| platform_of(&headers))
+            .map_or("Other", Platform::label),
     };
     let name = storage::clean_name(&query.name);
     let id = random_id().map_err(|_| NOT_SAVED)?;

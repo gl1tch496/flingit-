@@ -157,3 +157,16 @@ async function refreshShared() {
 }
 
 void refreshShared();
+
+/** An iPhone or iPad that asks for desktop pages calls itself a Mac, and Android calls itself Linux. */
+function ownPlatform() {
+  const agent = navigator.userAgent;
+  const hasTouch = navigator.maxTouchPoints > 1;
+  if (/iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && hasTouch)) return "ios";
+  if (/Android/.test(agent) || (/Linux/.test(agent) && hasTouch)) return "android";
+  return null;
+}
+
+const platform = ownPlatform();
+// Only the name shown on the computer depends on this.
+if (platform) fetch(`hello?platform=${platform}`, { method: "POST" }).catch(() => {});

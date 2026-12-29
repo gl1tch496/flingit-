@@ -31,7 +31,6 @@ export default function DevicesPage() {
           icon="phone"
           title="No phones connected"
           description="Show a QR code from Receive or Send, then scan it with an iPhone or Android phone."
-          showPlatforms
         />
       )}
     </>
