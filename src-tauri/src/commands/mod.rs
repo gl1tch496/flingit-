@@ -2,4 +2,5 @@
 //! allowed in `capabilities/`.
 
 pub mod app;
+pub mod settings;
 pub mod transfer;

@@ -117,6 +117,8 @@ struct Inner {
     shared_paths: HashMap<String, PathBuf>,
     watcher: Option<Channel<Snapshot>>,
     last_progress: Option<Instant>,
+    /// When a phone or the user last did something with the link.
+    last_used: Option<Instant>,
 }
 
 impl Inner {
@@ -156,6 +158,7 @@ impl Transfers {
             return false;
         }
         inner.session = Some(Session { token, _stop: stop });
+        inner.last_used = Some(Instant::now());
         inner.snapshot = Snapshot {
             link: Some(link),
             ..Snapshot::default()
@@ -170,6 +173,20 @@ impl Transfers {
         inner.shared_paths.clear();
         inner.snapshot = Snapshot::default();
         inner.notify();
+    }
+
+    /// Closes the link if nobody used it for `limit`.
+    pub fn close_if_unused(&self, token: &str, limit: Duration, now: Instant) {
+        let unused = {
+            let inner = self.lock();
+            inner.session.as_ref().is_some_and(|s| s.token == token)
+                && inner
+                    .last_used
+                    .is_some_and(|last| now.saturating_duration_since(last) >= limit)
+        };
+        if unused {
+            self.close();
+        }
     }
 
     pub fn is_current(&self, token: &str) -> bool {
@@ -193,6 +210,7 @@ impl Transfers {
 
     pub fn add_phone(&self, token: &str, phone: Phone) {
         self.update(token, |inner| {
+            inner.last_used = Some(Instant::now());
             let phones = &mut inner.snapshot.phones;
             if phones.iter().any(|known| known.address == phone.address) {
                 return false;
@@ -208,6 +226,7 @@ impl Transfers {
         if inner.session.is_none() {
             return;
         }
+        inner.last_used = Some(Instant::now());
         for SharedFile { path, item } in files {
             if inner.shared_paths.values().any(|known| *known == path) {
                 continue;
@@ -238,7 +257,8 @@ impl Transfers {
 
     /// False once the link is closed or the user stopped sharing the file.
     pub fn is_shared(&self, token: &str, id: &str) -> bool {
-        let inner = self.lock();
+        let mut inner = self.lock();
+        inner.last_used = Some(Instant::now());
         inner.session.as_ref().is_some_and(|s| s.token == token)
             && inner.shared_paths.contains_key(id)
     }
@@ -268,6 +288,7 @@ impl Transfers {
 
     pub fn set_progress(&self, token: &str, id: &str, received: u64) {
         self.update(token, |inner| {
+            inner.last_used = Some(Instant::now());
             if let Some(item) = inner.snapshot.incoming.iter_mut().find(|i| i.id == id) {
                 item.received = received;
                 let seconds = item.started.elapsed().as_secs_f64().max(0.001);
@@ -335,5 +356,24 @@ mod tests {
         transfers.close();
         assert!(transfers.shared_file(&id).is_none());
         std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn closes_only_an_unused_link() {
+        let transfers = Transfers::default();
+        let link = Link {
+            url: String::new(),
+            qr: Vec::new(),
+        };
+        assert!(transfers.open("token".into(), link, oneshot::channel().0));
+        let limit = Duration::from_secs(600);
+        let after = |seconds| Instant::now() + Duration::from_secs(seconds);
+
+        transfers.close_if_unused("token", limit, after(500));
+        assert!(transfers.is_open());
+        transfers.close_if_unused("other", limit, after(700));
+        assert!(transfers.is_open());
+        transfers.close_if_unused("token", limit, after(700));
+        assert!(!transfers.is_open());
     }
 }

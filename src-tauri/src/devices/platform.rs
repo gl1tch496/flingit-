@@ -10,6 +10,14 @@ pub enum Platform {
 }
 
 impl Platform {
+    /// The name people know the phone by.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Ios => "iPhone",
+            Self::Android => "Android",
+        }
+    }
+
     /// Reads the platform from a browser's `User-Agent`, if it names one.
     pub fn from_user_agent(user_agent: &str) -> Option<Self> {
         if ["iPhone", "iPad", "iPod"]

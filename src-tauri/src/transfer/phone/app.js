@@ -56,8 +56,7 @@ async function sendNext() {
   let item;
   while ((item = queue.shift())) {
     try {
-      await send(item);
-      item.state.textContent = "Sent";
+      item.state.textContent = await send(item);
       counts.sent += 1;
     } catch (error) {
       item.state.textContent = error.message;
@@ -69,11 +68,23 @@ async function sendNext() {
   }
 }
 
+/** The day in the phone's own time zone, such as 2026-12-29. */
+function localDay(milliseconds) {
+  const date = new Date(milliseconds);
+  const pad = (number) => String(number).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 /** Sends the file itself, so its bytes are never changed. */
 function send({ file, state, progress }) {
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
-    request.open("POST", `files?name=${encodeURIComponent(file.name)}`);
+    const query = new URLSearchParams({
+      name: file.name,
+      modified: file.lastModified,
+      day: localDay(file.lastModified),
+    });
+    request.open("POST", `files?${query}`);
     request.setRequestHeader("Content-Type", "application/octet-stream");
     request.upload.onprogress = (event) => {
       const part = event.total ? event.loaded / event.total : 0;
@@ -81,7 +92,8 @@ function send({ file, state, progress }) {
       state.textContent = part < 1 ? `${Math.floor(part * 100)}%` : "Saving";
     };
     request.onload = () => {
-      if (request.status === 201) return resolve();
+      if (request.status === 201) return resolve("Sent");
+      if (request.status === 200) return resolve("Already there");
       if (request.status === 410) return reject(new Error("The link is closed. Scan a new code"));
       reject(new Error(request.responseText || "Not sent"));
     };

@@ -1,6 +1,6 @@
-use std::{io, path::PathBuf, process::Command};
+use std::process::Command;
 
-use tauri::{ipc::Channel, AppHandle, Manager, State, WebviewWindow};
+use tauri::{ipc::Channel, AppHandle, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 use tokio::sync::oneshot;
 
@@ -19,9 +19,8 @@ pub fn watch_transfers(state: State<'_, AppState>, on_change: Channel<Snapshot>)
 
 /// Opens the link that phones use. Does nothing if it is already open.
 #[tauri::command]
-pub async fn open_link(app: AppHandle, state: State<'_, AppState>) -> Result<(), AppError> {
-    let folder = save_folder(&app)?;
-    local_network::start(state.transfers.clone(), folder).await
+pub async fn open_link(state: State<'_, AppState>) -> Result<(), AppError> {
+    local_network::start(state.transfers.clone(), state.settings.clone()).await
 }
 
 /// Closes the link. The same QR code never works again.
@@ -59,7 +58,7 @@ pub async fn share_files(
     let skipped = total - shared.len();
 
     if !shared.is_empty() {
-        local_network::start(state.transfers.clone(), save_folder(&app)?).await?;
+        local_network::start(state.transfers.clone(), state.settings.clone()).await?;
         state.transfers.share(shared);
     }
     Ok(skipped)
@@ -71,16 +70,16 @@ pub fn unshare_file(state: State<'_, AppState>, id: String) {
     state.transfers.unshare(&id);
 }
 
-/// Lists the files in the file folder, newest first.
+/// Lists the files in the save folder, newest first.
 #[tauri::command]
-pub async fn list_files(app: AppHandle) -> Result<Vec<MediaFile>, AppError> {
-    storage::list(&save_folder(&app)?).map_err(AppError::Folder)
+pub async fn list_files(state: State<'_, AppState>) -> Result<Vec<MediaFile>, AppError> {
+    storage::list(&state.settings.get().folder).map_err(AppError::Folder)
 }
 
-/// Shows the file folder in the system's file manager.
+/// Shows the save folder in the system's file manager.
 #[tauri::command]
-pub async fn open_folder(app: AppHandle) -> Result<(), AppError> {
-    let folder = save_folder(&app)?;
+pub async fn open_folder(state: State<'_, AppState>) -> Result<(), AppError> {
+    let folder = state.settings.get().folder;
     std::fs::create_dir_all(&folder).map_err(AppError::Folder)?;
 
     let program = if cfg!(target_os = "windows") {
@@ -96,11 +95,4 @@ pub async fn open_folder(app: AppHandle) -> Result<(), AppError> {
         .spawn()
         .map(|_| ())
         .map_err(AppError::Folder)
-}
-
-fn save_folder(app: &AppHandle) -> Result<PathBuf, AppError> {
-    app.path()
-        .picture_dir()
-        .map(|pictures| pictures.join("Flingit"))
-        .map_err(|error| AppError::Folder(io::Error::other(error)))
 }

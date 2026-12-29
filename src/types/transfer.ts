@@ -3,6 +3,8 @@ import type { Platform } from "./device";
 /** Matches `MediaFile` in `src-tauri/src/storage/mod.rs`. */
 export interface MediaFile {
   name: string;
+  /** The folder inside the save folder, or empty. */
+  folder: string;
   size: number;
   /** Milliseconds since 1970. */
   receivedAt: number;

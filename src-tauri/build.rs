@@ -3,6 +3,10 @@ fn main() {
     // command that its capability file allows.
     let manifest = tauri_build::AppManifest::new().commands(&[
         "get_app_info",
+        "get_settings",
+        "save_options",
+        "choose_folder",
+        "reset_folder",
         "watch_transfers",
         "open_link",
         "close_link",

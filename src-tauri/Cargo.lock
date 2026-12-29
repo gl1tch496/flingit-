@@ -804,6 +804,7 @@ dependencies = [
  "getrandom 0.4.4",
  "qrcode",
  "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",

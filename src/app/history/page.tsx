@@ -28,16 +28,18 @@ export default function HistoryPage() {
 
   return (
     <>
-      <PageHeader title="History" description="Photos and videos in your Flingit folder." />
+      <PageHeader title="History" description="Photos and videos in your save folder." />
 
       {files && files.length > 0 && (
         <>
           <ul className="mt-7 flex flex-col gap-2">
             {files.map((file) => (
               <FileRow
-                key={file.name}
+                key={`${file.folder}/${file.name}`}
                 name={file.name}
-                detail={`${formatSize(file.size)}, ${formatDate(file.receivedAt)}`}
+                detail={[formatSize(file.size), file.folder, formatDate(file.receivedAt)]
+                  .filter(Boolean)
+                  .join(", ")}
                 done
               />
             ))}

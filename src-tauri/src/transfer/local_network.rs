@@ -7,7 +7,6 @@ use std::{
     future::poll_fn,
     io::{self, SeekFrom},
     net::{IpAddr, SocketAddr, UdpSocket},
-    path::PathBuf,
     pin::Pin,
     sync::Arc,
     task::{Context as TaskContext, Poll},
@@ -46,6 +45,7 @@ use crate::{
     devices::platform::Platform,
     error::AppError,
     random::random_id,
+    settings::{Organize, SettingsStore},
     storage::{self, PartialFile},
 };
 
@@ -53,6 +53,7 @@ const MAX_UPLOADS: usize = 4;
 /// How much of a file is read from disk at once.
 const READ_SIZE: usize = 2 * 1024 * 1024;
 /// An upload that sends nothing for this long is given up.
+const UNUSED_CHECK: Duration = Duration::from_secs(15);
 const STALL_TIMEOUT: Duration = Duration::from_secs(30);
 
 const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self'; \
@@ -63,14 +64,17 @@ const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self'; st
 struct Context {
     transfers: Arc<Transfers>,
     token: Arc<str>,
-    folder: Arc<PathBuf>,
+    settings: Arc<SettingsStore>,
 }
 
-pub async fn start(transfers: Arc<Transfers>, folder: PathBuf) -> Result<(), AppError> {
+pub async fn start(
+    transfers: Arc<Transfers>,
+    settings: Arc<SettingsStore>,
+) -> Result<(), AppError> {
     if transfers.is_open() {
         return Ok(());
     }
-    std::fs::create_dir_all(&folder).map_err(AppError::Folder)?;
+    std::fs::create_dir_all(settings.get().folder).map_err(AppError::Folder)?;
 
     // Listening on this one address keeps other networks out.
     let listener = TcpListener::bind((local_address()?, 0))
@@ -87,7 +91,7 @@ pub async fn start(transfers: Arc<Transfers>, folder: PathBuf) -> Result<(), App
     let context = Context {
         transfers: transfers.clone(),
         token: token.as_str().into(),
-        folder: folder.into(),
+        settings,
     };
 
     let (stop, stopped) = oneshot::channel::<()>();
@@ -99,6 +103,7 @@ pub async fn start(transfers: Arc<Transfers>, folder: PathBuf) -> Result<(), App
     let listener = listener.tap_io(|connection| {
         let _ = connection.set_nodelay(true);
     });
+    tauri::async_runtime::spawn(close_when_unused(context.clone()));
     let service = router(context).into_make_service_with_connect_info::<SocketAddr>();
     tauri::async_runtime::spawn(async move {
         let result = axum::serve(listener, service)
@@ -112,6 +117,20 @@ pub async fn start(transfers: Arc<Transfers>, folder: PathBuf) -> Result<(), App
     });
 
     Ok(())
+}
+
+/// Ends a forgotten link after the time chosen in Settings.
+async fn close_when_unused(context: Context) {
+    while context.transfers.is_current(&context.token) {
+        tokio::time::sleep(UNUSED_CHECK).await;
+        let minutes = context.settings.get().options.close_after_minutes;
+        if minutes > 0 {
+            let limit = Duration::from_secs(u64::from(minutes) * 60);
+            context
+                .transfers
+                .close_if_unused(&context.token, limit, Instant::now());
+        }
+    }
 }
 
 /// The address phones on the same network can reach. Connecting a UDP socket
@@ -204,20 +223,21 @@ async fn asset(content_type: &'static str, bytes: &'static [u8]) -> impl IntoRes
     ([(header::CONTENT_TYPE, content_type)], bytes)
 }
 
+fn platform_of(headers: &HeaderMap) -> Option<Platform> {
+    let user_agent = headers.get(header::USER_AGENT)?.to_str().ok()?;
+    Platform::from_user_agent(user_agent)
+}
+
 async fn page(
     State(context): State<Context>,
     ConnectInfo(address): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
 ) -> impl IntoResponse {
-    let platform = headers
-        .get(header::USER_AGENT)
-        .and_then(|value| value.to_str().ok())
-        .and_then(Platform::from_user_agent);
     context.transfers.add_phone(
         &context.token,
         Phone {
             address: address.ip(),
-            platform,
+            platform: platform_of(&headers),
         },
     );
     asset(
@@ -371,6 +391,10 @@ fn percent_encode(text: &str) -> String {
 #[derive(Deserialize)]
 struct FileQuery {
     name: String,
+    /// The file's date on the phone, in milliseconds since 1970.
+    modified: Option<u64>,
+    /// The same date as a day in the phone's time zone.
+    day: Option<String>,
 }
 
 /// Why a file was refused. The text is shown on the phone.
@@ -415,6 +439,7 @@ impl Drop for IncomingRow {
     }
 }
 
+/// Answers `200 OK` instead of `201 Created` if the computer already has the file.
 async fn receive_file(
     State(context): State<Context>,
     Query(query): Query<FileQuery>,
@@ -432,9 +457,19 @@ async fn receive_file(
         ));
     }
 
+    let settings = context.settings.get();
+    let subfolder = match settings.options.organize {
+        Organize::Off => "",
+        Organize::Day => query
+            .day
+            .as_deref()
+            .and_then(storage::day_folder)
+            .unwrap_or_default(),
+        Organize::Phone => platform_of(&headers).map_or("Other", Platform::label),
+    };
     let name = storage::clean_name(&query.name);
     let id = random_id().map_err(|_| NOT_SAVED)?;
-    let partial = PartialFile::new(&context.folder, &id).map_err(|_| NOT_SAVED)?;
+    let partial = PartialFile::new(&settings.folder, &id).map_err(|_| NOT_SAVED)?;
     let row = IncomingRow {
         context: context.clone(),
         id: id.clone(),
@@ -494,11 +529,28 @@ async fn receive_file(
     }
 
     file.sync_all().await.map_err(|_| NOT_SAVED)?;
-    // Windows cannot rename a file that is still open.
-    drop(file.into_std().await);
+    // Windows cannot rename a file that is still open, so this also closes it.
+    let file = file.into_std().await;
+    if let Some(date) = query.modified.and_then(storage::file_date) {
+        if settings.options.keep_dates {
+            // The file itself matters more than its date.
+            let _ = file.set_modified(date);
+        }
+    }
+    drop(file);
+
+    if settings.options.skip_duplicates {
+        let (folder, name) = (settings.folder.join(subfolder), name.clone());
+        let path = partial.path().to_owned();
+        let same =
+            tauri::async_runtime::spawn_blocking(move || storage::has_same(&folder, &name, &path));
+        if matches!(same.await, Ok(Ok(true))) {
+            return Ok(StatusCode::OK);
+        }
+    }
 
     let file = partial
-        .finish(&context.folder, &name)
+        .finish(&settings.folder, subfolder, &name)
         .map_err(|_| NOT_SAVED)?;
     context.transfers.finish_incoming(&context.token, &id, file);
     drop(row);

@@ -29,7 +29,7 @@ export default function ReceivePage() {
       />
     )),
     ...files.map((file) => (
-      <FileRow key={file.name} name={file.name} detail={formatSize(file.size)} done />
+      <FileRow key={`${file.folder}/${file.name}`} name={file.name} detail={[formatSize(file.size), file.folder].filter(Boolean).join(", ")} done />
     )),
   ];
 

@@ -11,8 +11,10 @@ pub enum AppError {
     NoNetwork,
     /// The local server could not start.
     Server(io::Error),
-    /// The file folder could not be found, created or read.
+    /// The save folder could not be found, created or read.
     Folder(io::Error),
+    /// The settings could not be saved.
+    Settings(io::Error),
     /// The system's secure random source failed.
     Random,
     /// The link does not fit in a QR code.
@@ -27,8 +29,9 @@ impl fmt::Display for AppError {
                 f,
                 "This computer is not on a network. Connect it to the same Wi-Fi as your phone."
             ),
-            Self::Server(source) => write!(f, "Receiving could not start: {source}"),
-            Self::Folder(source) => write!(f, "The file folder could not be used: {source}"),
+            Self::Server(source) => write!(f, "The link could not be opened: {source}"),
+            Self::Folder(source) => write!(f, "The save folder could not be used: {source}"),
+            Self::Settings(source) => write!(f, "The settings could not be saved: {source}"),
             Self::Random => write!(f, "A secure link could not be created."),
             Self::QrCode => write!(f, "The QR code could not be created."),
         }
@@ -39,7 +42,7 @@ impl std::error::Error for AppError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Runtime(source) => Some(source),
-            Self::Server(source) | Self::Folder(source) => Some(source),
+            Self::Server(source) | Self::Folder(source) | Self::Settings(source) => Some(source),
             Self::NoNetwork | Self::Random | Self::QrCode => None,
         }
     }

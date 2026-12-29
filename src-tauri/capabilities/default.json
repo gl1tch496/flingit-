@@ -5,6 +5,10 @@
   "windows": ["main"],
   "permissions": [
     "allow-get-app-info",
+    "allow-get-settings",
+    "allow-save-options",
+    "allow-choose-folder",
+    "allow-reset-folder",
     "allow-watch-transfers",
     "allow-open-link",
     "allow-close-link",

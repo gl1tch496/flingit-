@@ -22,6 +22,7 @@ The collapsed state is an attribute on `<html>`, saved in `localStorage`. A smal
 | `devices/` | The phone platforms, `ios` and `android` |
 | `transfer/` | The local Wi-Fi server, its phone page, and the live state of the link. Bluetooth is only planned |
 | `storage/` | Checks formats, cleans names and saves files |
+| `settings.rs` | The choices from the Settings page, saved as JSON in the app's config folder |
 | `state.rs` | State shared between commands |
 | `error.rs` | The backend error type |
 
@@ -40,7 +41,7 @@ A window can only call the commands its capability allows.
 
 1. `open_link` picks the computer's address on the current network, creates a random secret and starts a small web server (`transfer/local_network.rs`).
 2. The UI draws the link as a QR code. The phone opens it and gets the page in `transfer/phone/`.
-3. The page sends each file as the raw request body, up to three at once. Rust reserves the disk space, writes it to a temporary file, checks the format and the size, then gives it its real name.
+3. The page sends each file as the raw request body, up to three at once. Rust reserves the disk space, writes it to a temporary file, checks the format and the size, then gives it its real name. Settings are read for every file, so changes apply at once. If the same file is already there, the new copy is dropped after comparing every byte.
 4. `Transfers` holds the state and sends a full snapshot to the UI after every change, through the channel from `watch_transfers`.
 5. `share_files` opens the system file picker, from Rust only. The phone page asks for the list of shared files every two seconds and downloads them by random id. They are streamed from disk, so their size does not matter, and byte ranges let phones play and skip through videos.
 6. `close_link` ends the server, the secret and any unfinished upload.
@@ -54,7 +55,9 @@ These pairs must match:
 | `Platform` in `src/types/device.ts` | `Platform` in `devices/platform.rs` |
 | `TransferSnapshot` in `src/types/transfer.ts` | `Snapshot` in `transfer/transfers.rs` |
 | `MediaFile` in `src/types/transfer.ts` | `MediaFile` in `storage/mod.rs` |
-| `AppInfo` in `src/types/app.ts` | `AppInfo` in `commands/app.rs` |
+| `Settings` and `Options` in `src/types/settings.ts` | `Settings` and `Options` in `settings.rs` |
+| `AppInfo` in `src/types/app.ts` | `Settings` and `Options` in `src/types/settings.ts` | `Settings` and `Options` in `settings.rs` |
+| `AppInfo` in `commands/app.rs` |
 
 ## App icon
 

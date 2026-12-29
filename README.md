@@ -18,13 +18,25 @@ See [platform support](docs/platform-support.md) for the plan and [architecture]
 2. Open **Receive** and select **Show QR code**.
 3. Scan the code with the phone's camera, open the link and choose photos or videos.
 
-Files are saved in the `Flingit` folder inside your Pictures folder. The phone needs no app. There is no size limit, only the free space on your disk.
+Files are saved in the `Flingit` folder inside your Pictures folder, unless you choose another one in **Settings**. The phone needs no app. There is no size limit, only the free space on your disk.
 
 The first time, your firewall may ask whether Flingit may use the network.
 
 ## Send
 
 Open **Send**, select **Choose files** and scan the code. Each file can be opened or saved on the phone, and videos play without downloading them first. One code works in both directions until you select **Stop**.
+
+## Settings
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| Save to | Where received files go | `Pictures/Flingit` |
+| Sort into folders | A folder for each day, or for iPhone and Android | Off |
+| Skip files you already have | Does not save an identical file twice | On |
+| Keep the original date | Uses the date the phone gives for a file | On |
+| Close when unused | Ends a forgotten link | 30 minutes |
+
+## Privacy
 
 The connection stays on your local network but is **not encrypted**. Use a Wi-Fi network you trust. See [SECURITY.md](SECURITY.md).
 
@@ -70,6 +82,7 @@ src-tauri/           Desktop app (Rust, Tauri 2)
   src/commands/      Commands the UI can call
   src/devices/       Phone platforms
   src/transfer/      Local Wi-Fi server and the phone page
+  src/settings.rs    Saved settings
   src/storage/       Checks and saves files
   capabilities/      What the window may do
 scripts/             Build helper for Windows exports
