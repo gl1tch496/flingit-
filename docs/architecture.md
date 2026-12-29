@@ -1,6 +1,23 @@
-# Architecture
+<p align="center">
+  <img src="images/pages/architecture.webp" alt="Architecture. How the phone, the Rust backend and the UI fit together." width="100%">
+</p>
+
+<h1 align="center">Architecture</h1>
+
+<p align="center">
+  <a href="../README.md">Home</a> ·
+  <a href="../CONTRIBUTING.md">Contributing</a> ·
+  <a href="../CODE_OF_CONDUCT.md">Code of conduct</a> ·
+  <a href="../SECURITY.md">Security</a> ·
+  <b>Architecture</b> ·
+  <a href="platform-support.md">Platform support</a>
+</p>
 
 Flingit is a [Tauri 2](https://v2.tauri.app) app: a Rust backend and a web UI inside the system webview.
+
+<p align="center">
+  <img src="images/pages/diagram.webp" alt="Diagram. The phone and the Rust backend exchange files over local Wi-Fi. The Rust backend sends live state to the app window, and the window sends commands back." width="100%">
+</p>
 
 ## UI
 
@@ -64,10 +81,12 @@ These pairs must match:
 | `MediaFile` in `src/types/transfer.ts` | `MediaFile` in `storage/mod.rs` |
 | `Settings` and `Options` in `src/types/settings.ts` | `Settings` and `Options` in `settings.rs` |
 | `Language` in `src/i18n/index.ts` | `Language` in `settings.rs` |
-| `AppInfo` in `src/types/app.ts` | `Settings` and `Options` in `src/types/settings.ts` | `Settings` and `Options` in `settings.rs` |
-| `Language` in `src/i18n/index.ts` | `Language` in `settings.rs` |
-| `AppInfo` in `commands/app.rs` |
+| `AppInfo` in `src/types/app.ts` | `AppInfo` in `commands/app.rs` |
 
 ## App icon
 
 `src-tauri/app-icon.png` is the original logo. Run `pnpm tauri icon src-tauri/app-icon.png` to rebuild the files in `src-tauri/icons/`, and keep only `icon.png` and the ones listed in `tauri.conf.json`. Then run `cargo clean -p flingit` (add `--release` for release builds) in `src-tauri/`, because Cargo does not notice changed icons. `public/logo.png` is a small copy for the sidebar.
+
+<p align="center">
+  <img src="images/en/footer.webp" alt="Scan it. Fling it. Done." width="100%">
+</p>
