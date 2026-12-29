@@ -2,4 +2,5 @@
 *.ico binary
 *.icns binary
 *.png binary
+*.webp binary
 *.ttf binary
