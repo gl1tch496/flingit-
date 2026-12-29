@@ -1,0 +1,251 @@
+@import "tailwindcss";
+
+/* Every design value lives here. Components use the matching Tailwind classes. */
+@theme static {
+  /* Remove Tailwind's palette, so only the tokens below exist. */
+  --color-*: initial;
+
+  --color-canvas-from: #1e1e1e;
+  --color-canvas-to: #000000;
+  --color-surface: #141414;
+  --color-surface-hover: #181818;
+  --color-raised: #1c1c1c;
+  --color-line: #2e2e2e;
+  --color-line-strong: #4a4a4a;
+  --color-ink: #f7f7f8;
+  --color-muted: #a1a1aa;
+
+  --color-periwinkle: #cbdbff;
+  --color-cream: #fdffe8;
+  --color-pink: #fde6fa;
+  --color-peach: #ffe3d6;
+  --color-on-brand: #0a0a0a;
+  --color-gunmetal: #34343c;
+
+  /* Sampled from the logo. Used by the waves at the bottom of the window. */
+  --color-logo-cream: #fcfbd9;
+  --color-logo-blue: #afd2fc;
+  --color-logo-pink: #fdc4ef;
+  --color-logo-peach: #fdd3be;
+
+  --radius-tooltip: 0.625rem;
+  --radius-control: 0.875rem;
+  --radius-card: 1.5rem;
+  --radius-art: 2.25rem;
+}
+
+@theme inline {
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+
+  --brand-mesh:
+    radial-gradient(circle at 100% 0%, var(--color-periwinkle), transparent 75%),
+    radial-gradient(circle at 0% 0%, var(--color-cream), transparent 75%),
+    radial-gradient(circle at 0% 100%, var(--color-pink), transparent 75%),
+    radial-gradient(circle at 100% 100%, var(--color-peach), transparent 75%),
+    linear-gradient(var(--color-pink), var(--color-pink));
+
+  /* Brushed metal for the QR code. The plate stays light and the squares stay
+     dark, because cameras need that contrast. */
+  --metal-plate:
+    linear-gradient(
+      115deg,
+      transparent 8%,
+      rgb(255 255 255 / 0.75) 20%,
+      transparent 34%,
+      rgb(0 0 0 / 0.07) 46%,
+      rgb(255 255 255 / 0.7) 60%,
+      transparent 74%,
+      rgb(0 0 0 / 0.06) 88%
+    ),
+    linear-gradient(
+      125deg,
+      var(--color-logo-cream),
+      var(--color-logo-pink) 34%,
+      var(--color-logo-blue) 68%,
+      var(--color-logo-peach)
+    );
+  --metal-edge: linear-gradient(
+    145deg,
+    var(--color-ink),
+    var(--color-line-strong) 30%,
+    var(--color-ink) 52%,
+    var(--color-line-strong) 76%,
+    var(--color-ink)
+  );
+
+  --sidebar-expanded: 240px;
+  --sidebar-collapsed: 72px;
+  --sidebar-item-height: 48px;
+  --content-max: 880px;
+  --content-gutter: 40px;
+  --page-top: 40px;
+
+  --wave-height: clamp(120px, 22vh, 210px);
+
+  --sidebar-width: var(--sidebar-expanded);
+  --content-shift: calc((var(--sidebar-expanded) - var(--sidebar-collapsed)) / 2);
+}
+
+:root[data-sidebar="collapsed"] {
+  --sidebar-width: var(--sidebar-collapsed);
+  --content-shift: 0px;
+}
+
+/* Short windows get tighter spacing, so pages fit above the waves. */
+@media (max-height: 680px) {
+  :root {
+    --page-top: 28px;
+  }
+}
+
+@custom-variant short (@media (max-height: 680px));
+
+@layer base {
+  html {
+    height: 100%;
+    background: linear-gradient(var(--color-canvas-from), var(--color-canvas-to)) fixed;
+  }
+
+  body {
+    height: 100%;
+    overflow: hidden;
+    color: var(--color-ink);
+    cursor: default;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-periwinkle);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Hover and press feedback. Durations come from lib/motion.ts. */
+  .interactive {
+    transition-property: color, background-color, border-color, translate, scale;
+    transition-duration: var(--motion-hover);
+    transition-timing-function: var(--motion-ease-out);
+  }
+
+  .interactive:active {
+    transition-duration: var(--motion-press);
+  }
+
+  /* No background or border, so the sidebar and the page read as one surface. */
+  .sidebar {
+    position: fixed;
+    inset-block: 0;
+    left: 0;
+    z-index: 10;
+    width: var(--sidebar-width);
+    contain: layout;
+    transition: width var(--motion-sidebar);
+  }
+
+  /* A band of light that crosses the plate, below the dark squares. */
+  .metal-shine {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.85) 50%, transparent 62%);
+    /* Out of sight when motion is reduced. */
+    translate: -100% 0;
+    animation: metal-shine var(--motion-shine) var(--motion-ease-in-out) infinite;
+  }
+
+  @keyframes metal-shine {
+    0%,
+    45% {
+      translate: -100% 0;
+    }
+    100% {
+      translate: 100% 0;
+    }
+  }
+
+  .waves {
+    position: fixed;
+    inset: auto 0 0;
+    height: var(--wave-height);
+    pointer-events: none;
+  }
+
+  /*
+   * Each wave swells a moment after the one behind it, like a slow beat. The
+   * blurs are drawn once, and only the finished picture moves.
+   */
+  .wave {
+    position: absolute;
+    left: -5%;
+    width: 110%;
+    height: 100%;
+    overflow: visible;
+    transform-origin: bottom;
+    will-change: transform;
+    animation: wave-beat var(--motion-wave) var(--motion-ease-swell) infinite alternate;
+    /* The negative part starts the loop already in motion. */
+    animation-delay: calc(var(--wave-index) * var(--motion-wave-stagger) - 2 * var(--motion-wave));
+  }
+
+  @keyframes wave-beat {
+    from {
+      transform: translate3d(-1.8%, 4%, 0) scaleY(0.94);
+    }
+    to {
+      transform: translate3d(1.8%, -4%, 0) scaleY(1.1);
+    }
+  }
+
+  .sidebar-label {
+    white-space: nowrap;
+    transition: opacity var(--motion-label) var(--motion-ease-out);
+  }
+
+  :root[data-sidebar="collapsed"] .sidebar-label {
+    opacity: 0;
+  }
+
+  /*
+   * The page never changes width when the sidebar moves. It only slides by half
+   * the difference, which keeps it centered and never re-wraps its content.
+   */
+  .app-main {
+    position: fixed;
+    /* Ends above the waves, so content never sits on them. */
+    inset: 0 0 var(--wave-height) var(--sidebar-collapsed);
+    overflow: hidden auto;
+    scrollbar-color: var(--color-line-strong) transparent;
+    scrollbar-width: thin;
+  }
+
+  .app-content {
+    display: flex;
+    flex-direction: column;
+    width: min(
+      var(--content-max),
+      100vw - var(--sidebar-expanded) - 2 * var(--content-gutter)
+    );
+    min-height: 100%;
+    margin-inline: auto;
+    padding-top: var(--page-top);
+    translate: var(--content-shift) 0;
+    transition: translate var(--motion-sidebar);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0s !important;
+    animation: none !important;
+  }
+}

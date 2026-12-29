@@ -1,0 +1,328 @@
+use std::{
+    collections::HashMap,
+    fs::File,
+    io::Read,
+    net::IpAddr,
+    path::PathBuf,
+    sync::{Mutex, MutexGuard, PoisonError},
+    time::{Duration, Instant},
+};
+
+use serde::Serialize;
+use tauri::ipc::Channel;
+use tokio::sync::oneshot;
+
+use crate::{
+    devices::platform::Platform,
+    random::random_id,
+    storage::{self, Photo},
+};
+
+const RECENT_LIMIT: usize = 50;
+/// Photos are read into memory before they are sent, so they need a limit.
+const MAX_SHARED_BYTES: u64 = 256 * 1024 * 1024;
+const PROGRESS_INTERVAL: Duration = Duration::from_millis(80);
+
+/// Everything the UI shows about the open link.
+/// Matches `TransferSnapshot` in `src/types/transfer.ts`.
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Snapshot {
+    pub link: Option<Link>,
+    pub phones: Vec<Phone>,
+    pub incoming: Vec<Incoming>,
+    /// Newest first, limited to the latest ones.
+    pub photos: Vec<Photo>,
+    pub photo_count: usize,
+    /// Photos on this computer that phones may pick up.
+    pub shared: Vec<SharedPhoto>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Link {
+    pub url: String,
+    /// One string per row, `1` for a dark square.
+    pub qr: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Phone {
+    pub address: IpAddr,
+    /// Empty when the browser does not say which phone it runs on.
+    pub platform: Option<Platform>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Incoming {
+    pub id: String,
+    pub name: String,
+    pub received: u64,
+    pub total: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SharedPhoto {
+    pub id: String,
+    pub name: String,
+    pub size: u64,
+    /// True once a phone has asked for this photo.
+    pub picked_up: bool,
+}
+
+/// A photo the user chose to send, with its place on this computer. The path
+/// stays in Rust. Phones and the UI only see the random id.
+#[derive(Debug, Clone)]
+pub struct SharedFile {
+    path: PathBuf,
+    photo: SharedPhoto,
+}
+
+impl SharedFile {
+    /// Returns nothing if the file cannot be read or is not a supported photo.
+    pub fn open(path: PathBuf) -> Option<Self> {
+        let name = path.file_name()?.to_string_lossy().into_owned();
+        let mut header = [0u8; storage::HEADER_LEN];
+        let mut file = File::open(&path).ok()?;
+        file.read_exact(&mut header).ok()?;
+        let size = file.metadata().ok()?.len();
+
+        if !storage::is_supported(&name, &header) || size > MAX_SHARED_BYTES {
+            return None;
+        }
+        Some(Self {
+            path,
+            photo: SharedPhoto {
+                id: random_id().ok()?,
+                name,
+                size,
+                picked_up: false,
+            },
+        })
+    }
+}
+
+struct Session {
+    token: String,
+    /// Dropping this stops the server.
+    _stop: oneshot::Sender<()>,
+}
+
+#[derive(Default)]
+struct Inner {
+    session: Option<Session>,
+    snapshot: Snapshot,
+    shared_paths: HashMap<String, PathBuf>,
+    watcher: Option<Channel<Snapshot>>,
+    last_progress: Option<Instant>,
+}
+
+impl Inner {
+    fn notify(&self) {
+        if let Some(watcher) = &self.watcher {
+            // This only fails when the window is gone, and then nobody is watching.
+            let _ = watcher.send(self.snapshot.clone());
+        }
+    }
+}
+
+/// Tracks the open link and reports every change to the UI.
+#[derive(Default)]
+pub struct Transfers {
+    inner: Mutex<Inner>,
+}
+
+impl Transfers {
+    fn lock(&self) -> MutexGuard<'_, Inner> {
+        self.inner.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn watch(&self, watcher: Channel<Snapshot>) {
+        let mut inner = self.lock();
+        inner.watcher = Some(watcher);
+        inner.notify();
+    }
+
+    pub fn is_open(&self) -> bool {
+        self.lock().session.is_some()
+    }
+
+    /// Returns false if another link was opened first.
+    pub fn open(&self, token: String, link: Link, stop: oneshot::Sender<()>) -> bool {
+        let mut inner = self.lock();
+        if inner.session.is_some() {
+            return false;
+        }
+        inner.session = Some(Session { token, _stop: stop });
+        inner.snapshot = Snapshot {
+            link: Some(link),
+            ..Snapshot::default()
+        };
+        inner.notify();
+        true
+    }
+
+    pub fn close(&self) {
+        let mut inner = self.lock();
+        inner.session = None;
+        inner.shared_paths.clear();
+        inner.snapshot = Snapshot::default();
+        inner.notify();
+    }
+
+    pub fn is_current(&self, token: &str) -> bool {
+        self.lock()
+            .session
+            .as_ref()
+            .is_some_and(|session| session.token == token)
+    }
+
+    /// Changes the snapshot, unless this link was closed in the meantime.
+    fn update(&self, token: &str, change: impl FnOnce(&mut Inner) -> bool) {
+        let mut inner = self.lock();
+        let current = inner
+            .session
+            .as_ref()
+            .is_some_and(|session| session.token == token);
+        if current && change(&mut inner) {
+            inner.notify();
+        }
+    }
+
+    pub fn add_phone(&self, token: &str, phone: Phone) {
+        self.update(token, |inner| {
+            let phones = &mut inner.snapshot.phones;
+            if phones.iter().any(|known| known.address == phone.address) {
+                return false;
+            }
+            phones.push(phone);
+            true
+        });
+    }
+
+    /// Offers more photos. A file that is already offered is not added twice.
+    pub fn share(&self, files: Vec<SharedFile>) {
+        let mut inner = self.lock();
+        if inner.session.is_none() {
+            return;
+        }
+        for SharedFile { path, photo } in files {
+            if inner.shared_paths.values().any(|known| *known == path) {
+                continue;
+            }
+            inner.shared_paths.insert(photo.id.clone(), path);
+            inner.snapshot.shared.push(photo);
+        }
+        inner.notify();
+    }
+
+    pub fn unshare(&self, id: &str) {
+        let mut inner = self.lock();
+        inner.shared_paths.remove(id);
+        inner.snapshot.shared.retain(|photo| photo.id != id);
+        inner.notify();
+    }
+
+    pub fn shared(&self) -> Vec<SharedPhoto> {
+        self.lock().snapshot.shared.clone()
+    }
+
+    pub fn shared_file(&self, id: &str) -> Option<(PathBuf, String)> {
+        let inner = self.lock();
+        let path = inner.shared_paths.get(id)?.clone();
+        let photo = inner.snapshot.shared.iter().find(|photo| photo.id == id)?;
+        Some((path, photo.name.clone()))
+    }
+
+    pub fn mark_picked_up(&self, token: &str, id: &str) {
+        self.update(token, |inner| {
+            match inner.snapshot.shared.iter_mut().find(|p| p.id == id) {
+                Some(photo) if !photo.picked_up => {
+                    photo.picked_up = true;
+                    true
+                }
+                _ => false,
+            }
+        });
+    }
+
+    pub fn incoming_count(&self) -> usize {
+        self.lock().snapshot.incoming.len()
+    }
+
+    pub fn add_incoming(&self, token: &str, incoming: Incoming) {
+        self.update(token, |inner| {
+            inner.snapshot.incoming.push(incoming);
+            true
+        });
+    }
+
+    pub fn set_progress(&self, token: &str, id: &str, received: u64) {
+        self.update(token, |inner| {
+            if let Some(item) = inner.snapshot.incoming.iter_mut().find(|i| i.id == id) {
+                item.received = received;
+            }
+            let due = inner
+                .last_progress
+                .is_none_or(|last| last.elapsed() >= PROGRESS_INTERVAL);
+            if due {
+                inner.last_progress = Some(Instant::now());
+            }
+            due
+        });
+    }
+
+    pub fn remove_incoming(&self, token: &str, id: &str) {
+        self.update(token, |inner| {
+            let before = inner.snapshot.incoming.len();
+            inner.snapshot.incoming.retain(|item| item.id != id);
+            inner.snapshot.incoming.len() != before
+        });
+    }
+
+    pub fn finish_incoming(&self, token: &str, id: &str, photo: Photo) {
+        self.update(token, |inner| {
+            let snapshot = &mut inner.snapshot;
+            snapshot.incoming.retain(|item| item.id != id);
+            snapshot.photos.insert(0, photo);
+            snapshot.photos.truncate(RECENT_LIMIT);
+            snapshot.photo_count += 1;
+            true
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_shares_real_photos_while_the_link_is_open() {
+        let folder = std::env::temp_dir().join(format!("flingit-share-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let (photo, fake) = (folder.join("a.png"), folder.join("b.png"));
+        std::fs::write(&photo, b"\x89PNG\r\n\x1a\n0000").unwrap();
+        std::fs::write(&fake, b"not a photo at all").unwrap();
+
+        assert!(SharedFile::open(fake).is_none());
+        let file = SharedFile::open(photo).unwrap();
+        let id = file.photo.id.clone();
+
+        let transfers = Transfers::default();
+        transfers.share(vec![file.clone()]);
+        assert!(transfers.shared().is_empty());
+
+        let link = Link {
+            url: String::new(),
+            qr: Vec::new(),
+        };
+        assert!(transfers.open("token".into(), link, oneshot::channel().0));
+        transfers.share(vec![file.clone(), file]);
+        assert_eq!(transfers.shared().len(), 1);
+        assert!(transfers.shared_file(&id).is_some());
+
+        transfers.close();
+        assert!(transfers.shared_file(&id).is_none());
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+}

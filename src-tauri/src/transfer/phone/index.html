@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#1e1e1e" />
+    <title>Flingit</title>
+    <link rel="icon" href="logo.png" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="logo.png" alt="" width="68" height="68" />
+        <h1>Linked to your computer</h1>
+        <p>Photos move straight over your <span class="keep">Wi-Fi</span>, without passing through the internet.</p>
+      </header>
+
+      <section id="shared" hidden>
+        <h2>From your computer</h2>
+        <ul id="shared-photos" class="photos"></ul>
+        <p class="hint">
+          To keep one in your photo library, open it, then touch and hold the photo.
+        </p>
+      </section>
+
+      <h2>To your computer</h2>
+      <div class="actions">
+        <label class="button primary">
+          <input
+            type="file"
+            multiple
+            accept="image/heic,image/heif,image/jpeg,image/png,image/webp,image/x-adobe-dng,.heic,.heif,.dng"
+          />
+          Choose photos
+        </label>
+        <label class="button secondary">
+          <input type="file" multiple />
+          Browse files
+        </label>
+      </div>
+
+      <p id="summary" role="status"></p>
+      <ul id="photos" class="photos"></ul>
+      <noscript><p>Turn on JavaScript to send photos.</p></noscript>
+    </main>
+    <div class="glow" aria-hidden="true"></div>
+  </body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main-window",
+  "description": "The only permissions the main window needs: Flingit's own commands.",
+  "windows": ["main"],
+  "permissions": [
+    "allow-get-app-info",
+    "allow-watch-transfers",
+    "allow-open-link",
+    "allow-close-link",
+    "allow-share-photos",
+    "allow-unshare-photo",
+    "allow-list-photos",
+    "allow-open-photo-folder"
+  ]
+}

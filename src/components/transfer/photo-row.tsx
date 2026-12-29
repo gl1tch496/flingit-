@@ -1,0 +1,57 @@
+"use client";
+
+import { motion } from "motion/react";
+import type { ReactNode } from "react";
+import { Icon } from "@/components/icons";
+import { offsets, transitions } from "@/lib/motion";
+
+interface PhotoRowProps {
+  name: string;
+  detail: string;
+  /** From 0 to 1. Leave it out for a photo that is not moving. */
+  progress?: number;
+  /** Shows a check mark. */
+  done?: boolean;
+  /** Controls at the end of the row. */
+  children?: ReactNode;
+}
+
+export function PhotoRow({ name, detail, progress, done, children }: PhotoRowProps) {
+  return (
+    <motion.li
+      layout="position"
+      className="relative flex h-15 shrink-0 items-center gap-3 overflow-hidden rounded-control border border-line bg-surface pr-3.5 pl-2.5 text-sm"
+      initial={{ opacity: 0, y: offsets.arrive }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={transitions.arrive}
+    >
+      <PhotoIcon />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium">{name}</span>
+        <span className="block truncate text-xs text-muted tabular-nums">{detail}</span>
+      </span>
+      {done && <Icon name="done" size={20} tone="brand" />}
+      {children}
+      {progress !== undefined && (
+        <span
+          role="progressbar"
+          aria-label={name}
+          aria-valuenow={Math.round(progress * 100)}
+          className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-(image:--brand-mesh)"
+          style={{ scale: `${progress} 1` }}
+        />
+      )}
+    </motion.li>
+  );
+}
+
+/** A photo as a small plate of brushed metal in the logo colors. */
+function PhotoIcon() {
+  return (
+    <span className="shrink-0 rounded-tooltip bg-(image:--metal-edge) p-px">
+      <span className="grid size-9.5 place-items-center rounded-[calc(var(--radius-tooltip)-1px)] bg-(image:--metal-plate) text-on-brand">
+        <Icon name="photo" size={22} tone="inherit" solid />
+      </span>
+    </span>
+  );
+}

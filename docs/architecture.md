@@ -1,0 +1,61 @@
+# Architecture
+
+Flingit is a [Tauri 2](https://v2.tauri.app) app: a Rust backend and a web UI inside the system webview.
+
+## UI
+
+- Next.js App Router with `output: "export"`. `pnpm build` writes plain files to `out/`, and Tauri bundles them. There is no server at runtime.
+- On Windows, `scripts/fix-windows-export.mjs` runs after the export. It corrects file names that Next.js writes wrongly there, which would break navigation in the built app.
+- The font and all assets are bundled, so the UI works offline.
+- `src/app/globals.css` holds every design token. Tailwind's own palette is removed, so only those colors exist.
+- `src/lib/motion.ts` holds every duration, easing and spring. The root layout passes the same values to CSS.
+
+### Sidebar
+
+The collapsed state is an attribute on `<html>`, saved in `localStorage`. A small script in `<head>` restores it before the first paint, so it never flashes. CSS animates the sidebar width. The page itself keeps its width and only slides, so its content never re-wraps.
+
+## Backend
+
+| Module | Purpose |
+| --- | --- |
+| `commands/` | Functions the UI can call |
+| `devices/` | The phone platforms, `ios` and `android` |
+| `transfer/` | The local Wi-Fi server, its phone page, and the live state of the link. Bluetooth is only planned |
+| `storage/` | Checks formats, cleans names and saves photos |
+| `state.rs` | State shared between commands |
+| `error.rs` | The backend error type |
+
+## Calling Rust from the UI
+
+Settings calls `getAppInfo()` in `src/lib/tauri.ts`, which calls the `get_app_info` command. To add a command:
+
+1. Write it in `src-tauri/src/commands/` and register it in `lib.rs`.
+2. Add its name to `build.rs`.
+3. Allow it in `src-tauri/capabilities/default.json`.
+4. Add a typed function for it in `src/lib/tauri.ts`.
+
+A window can only call the commands its capability allows.
+
+## Moving photos
+
+1. `open_link` picks the computer's address on the current network, creates a random secret and starts a small web server (`transfer/local_network.rs`).
+2. The UI draws the link as a QR code. The phone opens it and gets the page in `transfer/phone/`.
+3. The page sends each file as the raw request body, one at a time. Rust writes it to a temporary file, checks the format and the size, then gives it its real name.
+4. `Transfers` holds the state and sends a full snapshot to the UI after every change, through the channel from `watch_transfers`.
+5. `share_photos` opens the system file picker, from Rust only. The phone page asks for the list of shared photos every two seconds and downloads them by random id. Each one is read into memory, up to 256 MB.
+6. `close_link` ends the server, the secret and any unfinished upload.
+
+## Shared types
+
+These pairs must match:
+
+| TypeScript | Rust |
+| --- | --- |
+| `Platform` in `src/types/device.ts` | `Platform` in `devices/platform.rs` |
+| `TransferSnapshot` in `src/types/transfer.ts` | `Snapshot` in `transfer/transfers.rs` |
+| `Photo` in `src/types/transfer.ts` | `Photo` in `storage/mod.rs` |
+| `AppInfo` in `src/types/app.ts` | `AppInfo` in `commands/app.rs` |
+
+## App icon
+
+`src-tauri/app-icon.png` is the original logo. Run `pnpm tauri icon src-tauri/app-icon.png` to rebuild the files in `src-tauri/icons/`, and keep only `icon.png` and the ones listed in `tauri.conf.json`. Then run `cargo clean -p flingit` (add `--release` for release builds) in `src-tauri/`, because Cargo does not notice changed icons. `public/logo.png` is a small copy for the sidebar.

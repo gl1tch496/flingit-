@@ -1,0 +1,7 @@
+packages:
+  - "."
+# Dependencies not listed here cannot run install scripts.
+onlyBuiltDependencies:
+  - unrs-resolver
+ignoredBuiltDependencies:
+  - sharp
