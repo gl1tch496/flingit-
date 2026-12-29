@@ -57,7 +57,7 @@ export function QrCode({ rows }: { rows: string[] }) {
         <div aria-hidden="true" className="metal-shine" />
         <svg
           role="img"
-          aria-label="QR code that opens the photo page on your phone"
+          aria-label="QR code that opens the Flingit page on your phone"
           viewBox={viewBox}
           className="relative size-full"
         >

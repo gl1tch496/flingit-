@@ -19,10 +19,10 @@ pub fn run() -> Result<(), AppError> {
             commands::transfer::watch_transfers,
             commands::transfer::open_link,
             commands::transfer::close_link,
-            commands::transfer::share_photos,
-            commands::transfer::unshare_photo,
-            commands::transfer::list_photos,
-            commands::transfer::open_photo_folder,
+            commands::transfer::share_files,
+            commands::transfer::unshare_file,
+            commands::transfer::list_files,
+            commands::transfer::open_folder,
         ])
         .run(tauri::generate_context!())?;
 

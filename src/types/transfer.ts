@@ -1,7 +1,7 @@
 import type { Platform } from "./device";
 
-/** Matches `Photo` in `src-tauri/src/storage/mod.rs`. */
-export interface Photo {
+/** Matches `MediaFile` in `src-tauri/src/storage/mod.rs`. */
+export interface MediaFile {
   name: string;
   size: number;
   /** Milliseconds since 1970. */
@@ -13,7 +13,7 @@ export interface Phone {
   platform: Platform | null;
 }
 
-export interface IncomingPhoto {
+export interface IncomingFile {
   id: string;
   name: string;
   received: number;
@@ -26,8 +26,8 @@ export interface TransferLink {
   qr: string[];
 }
 
-/** A photo on this computer that phones may pick up. */
-export interface SharedPhoto {
+/** A file on this computer that phones may pick up. */
+export interface SharedItem {
   id: string;
   name: string;
   size: number;
@@ -38,8 +38,8 @@ export interface SharedPhoto {
 export interface TransferSnapshot {
   link: TransferLink | null;
   phones: Phone[];
-  incoming: IncomingPhoto[];
-  photos: Photo[];
-  photoCount: number;
-  shared: SharedPhoto[];
+  incoming: IncomingFile[];
+  files: MediaFile[];
+  fileCount: number;
+  shared: SharedItem[];
 }

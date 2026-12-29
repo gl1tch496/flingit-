@@ -1,6 +1,6 @@
 # Flingit
 
-Flingit is an open source desktop app that moves photos between iPhone or Android phones and your computer at original quality.
+Flingit is an open source desktop app that moves photos and videos between iPhone or Android phones and your computer at original quality.
 
 > **Status: early development.** Receiving and sending over local Wi-Fi have a first working version. They still need testing on more iPhone and Android phones, networks and desktop systems.
 
@@ -12,18 +12,19 @@ Flingit is an open source desktop app that moves photos between iPhone or Androi
 
 See [platform support](docs/platform-support.md) for the plan and [architecture](docs/architecture.md) for how the code fits together.
 
-## Receive photos
+## Receive
 
 1. Connect the phone and the computer to the same Wi-Fi.
 2. Open **Receive** and select **Show QR code**.
-3. Scan the code with the phone's camera, open the link and choose photos.
+3. Scan the code with the phone's camera, open the link and choose photos or videos.
 
-Photos are saved in the `Flingit` folder inside your Pictures folder. The phone needs no app.
+Files are saved in the `Flingit` folder inside your Pictures folder. The phone needs no app. There is no size limit, only the free space on your disk.
 
-## Send photos
-
-Open **Send**, select **Choose photos** and scan the code. Each photo can be opened or saved on the phone. One code works in both directions until you select **Stop**.
 The first time, your firewall may ask whether Flingit may use the network.
+
+## Send
+
+Open **Send**, select **Choose files** and scan the code. Each file can be opened or saved on the phone, and videos play without downloading them first. One code works in both directions until you select **Stop**.
 
 The connection stays on your local network but is **not encrypted**. Use a Wi-Fi network you trust. See [SECURITY.md](SECURITY.md).
 
@@ -69,7 +70,7 @@ src-tauri/           Desktop app (Rust, Tauri 2)
   src/commands/      Commands the UI can call
   src/devices/       Phone platforms
   src/transfer/      Local Wi-Fi server and the phone page
-  src/storage/       Checks and saves photos
+  src/storage/       Checks and saves files
   capabilities/      What the window may do
 scripts/             Build helper for Windows exports
 docs/                Architecture and platform support

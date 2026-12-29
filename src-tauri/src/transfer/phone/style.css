@@ -138,7 +138,7 @@ h2 {
   text-align: center;
 }
 
-.photos {
+.files {
   display: grid;
   gap: 0.5rem;
   margin-top: 0.75rem;
@@ -146,7 +146,7 @@ h2 {
   list-style: none;
 }
 
-.photos li {
+.files li {
   position: relative;
   display: flex;
   align-items: center;
@@ -160,8 +160,8 @@ h2 {
   font-size: 0.9375rem;
 }
 
-/* The photo format on a small plate of brushed metal. */
-.photos .format {
+/* The file format on a small plate of brushed metal. */
+.files .format {
   display: grid;
   flex-shrink: 0;
   place-items: center;
@@ -175,7 +175,7 @@ h2 {
   letter-spacing: 0.02em;
 }
 
-.photos a {
+.files a {
   flex-shrink: 0;
   padding: 0.5rem 0.875rem;
   border: 1px solid var(--line);
@@ -187,16 +187,16 @@ h2 {
   text-decoration: none;
 }
 
-.photos a + a {
+.files a + a {
   margin-left: -0.25rem;
 }
 
-.photos a:focus-visible {
+.files a:focus-visible {
   outline: 2px solid var(--periwinkle);
   outline-offset: 2px;
 }
 
-.photos .name {
+.files .name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -204,18 +204,18 @@ h2 {
   white-space: nowrap;
 }
 
-.photos .state {
+.files .state {
   flex-shrink: 0;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-.photos .failed {
+.files .failed {
   flex-wrap: wrap;
   border-color: var(--line-strong);
 }
 
-.photos progress {
+.files progress {
   position: absolute;
   inset: auto 0 0;
   width: 100%;
@@ -225,15 +225,15 @@ h2 {
   background: transparent;
 }
 
-.photos progress::-webkit-progress-bar {
+.files progress::-webkit-progress-bar {
   background: transparent;
 }
 
-.photos progress::-webkit-progress-value {
+.files progress::-webkit-progress-value {
   background: var(--mesh);
 }
 
-.photos progress::-moz-progress-bar {
+.files progress::-moz-progress-bar {
   background: var(--periwinkle);
 }
 

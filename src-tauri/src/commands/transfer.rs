@@ -7,7 +7,7 @@ use tokio::sync::oneshot;
 use crate::{
     error::AppError,
     state::AppState,
-    storage::{self, Photo, EXTENSIONS},
+    storage::{self, MediaFile},
     transfer::{local_network, SharedFile, Snapshot},
 };
 
@@ -20,7 +20,7 @@ pub fn watch_transfers(state: State<'_, AppState>, on_change: Channel<Snapshot>)
 /// Opens the link that phones use. Does nothing if it is already open.
 #[tauri::command]
 pub async fn open_link(app: AppHandle, state: State<'_, AppState>) -> Result<(), AppError> {
-    let folder = photo_folder(&app)?;
+    let folder = save_folder(&app)?;
     local_network::start(state.transfers.clone(), folder).await
 }
 
@@ -30,10 +30,10 @@ pub fn close_link(state: State<'_, AppState>) {
     state.transfers.close();
 }
 
-/// Lets the user pick photos and offers them to phones, opening the link if
+/// Lets the user pick photos and videos and offers them to phones, opening the link if
 /// needed. Returns how many of the picked files could not be used.
 #[tauri::command]
-pub async fn share_photos(
+pub async fn share_files(
     app: AppHandle,
     window: WebviewWindow,
     state: State<'_, AppState>,
@@ -42,8 +42,8 @@ pub async fn share_photos(
     app.dialog()
         .file()
         .set_parent(&window)
-        .set_title("Choose photos to send")
-        .add_filter("Photos", &EXTENSIONS)
+        .set_title("Choose photos and videos to send")
+        .add_filter("Photos and videos", &storage::extensions())
         .pick_files(move |files| {
             let _ = picked.send(files);
         });
@@ -59,28 +59,28 @@ pub async fn share_photos(
     let skipped = total - shared.len();
 
     if !shared.is_empty() {
-        local_network::start(state.transfers.clone(), photo_folder(&app)?).await?;
+        local_network::start(state.transfers.clone(), save_folder(&app)?).await?;
         state.transfers.share(shared);
     }
     Ok(skipped)
 }
 
-/// Stops offering one photo to phones. The file itself is not touched.
+/// Stops offering one file to phones. The file itself is not touched.
 #[tauri::command]
-pub fn unshare_photo(state: State<'_, AppState>, id: String) {
+pub fn unshare_file(state: State<'_, AppState>, id: String) {
     state.transfers.unshare(&id);
 }
 
-/// Lists the photos in the photo folder, newest first.
+/// Lists the files in the file folder, newest first.
 #[tauri::command]
-pub async fn list_photos(app: AppHandle) -> Result<Vec<Photo>, AppError> {
-    storage::list(&photo_folder(&app)?).map_err(AppError::Folder)
+pub async fn list_files(app: AppHandle) -> Result<Vec<MediaFile>, AppError> {
+    storage::list(&save_folder(&app)?).map_err(AppError::Folder)
 }
 
-/// Shows the photo folder in the system's file manager.
+/// Shows the file folder in the system's file manager.
 #[tauri::command]
-pub async fn open_photo_folder(app: AppHandle) -> Result<(), AppError> {
-    let folder = photo_folder(&app)?;
+pub async fn open_folder(app: AppHandle) -> Result<(), AppError> {
+    let folder = save_folder(&app)?;
     std::fs::create_dir_all(&folder).map_err(AppError::Folder)?;
 
     let program = if cfg!(target_os = "windows") {
@@ -98,7 +98,7 @@ pub async fn open_photo_folder(app: AppHandle) -> Result<(), AppError> {
         .map_err(AppError::Folder)
 }
 
-fn photo_folder(app: &AppHandle) -> Result<PathBuf, AppError> {
+fn save_folder(app: &AppHandle) -> Result<PathBuf, AppError> {
     app.path()
         .picture_dir()
         .map(|pictures| pictures.join("Flingit"))

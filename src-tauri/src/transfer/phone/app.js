@@ -1,4 +1,4 @@
-const list = document.querySelector("#photos");
+const list = document.querySelector("#files");
 const summary = document.querySelector("#summary");
 const queue = [];
 const counts = { total: 0, sent: 0, failed: 0 };
@@ -38,7 +38,7 @@ function add(file) {
   counts.total += 1;
 }
 
-/** Sends one photo at a time, so a slow network is never flooded. */
+/** Sends one file at a time, so a slow network is never flooded. */
 async function sendAll() {
   if (sending) return;
   sending = true;
@@ -64,7 +64,7 @@ async function sendAll() {
 function send({ file, state, progress }) {
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
-    request.open("POST", `photos?name=${encodeURIComponent(file.name)}`);
+    request.open("POST", `files?name=${encodeURIComponent(file.name)}`);
     request.setRequestHeader("Content-Type", "application/octet-stream");
     request.upload.onprogress = (event) => {
       const part = event.total ? event.loaded / event.total : 0;
@@ -91,19 +91,19 @@ function showSummary() {
 
 const REFRESH_MS = 2000;
 const sharedSection = document.querySelector("#shared");
-const sharedList = document.querySelector("#shared-photos");
+const sharedList = document.querySelector("#shared-files");
 const sharedRows = new Map();
 
-/** Shows the photos that were chosen on the computer. */
-function showShared(photos) {
-  const ids = new Set(photos.map((photo) => photo.id));
+/** Shows the files that were chosen on the computer. */
+function showShared(files) {
+  const ids = new Set(files.map((file) => file.id));
   for (const [id, row] of sharedRows) {
     if (ids.has(id)) continue;
     row.remove();
     sharedRows.delete(id);
   }
 
-  for (const { id, name } of photos) {
+  for (const { id, name } of files) {
     if (sharedRows.has(id)) continue;
     const open = element("a", "", "Open");
     open.href = `shared/${id}`;
@@ -119,7 +119,7 @@ function showShared(photos) {
     sharedList.append(row);
     sharedRows.set(id, row);
   }
-  sharedSection.hidden = photos.length === 0;
+  sharedSection.hidden = files.length === 0;
 }
 
 async function refreshShared() {

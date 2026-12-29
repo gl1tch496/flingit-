@@ -15,14 +15,14 @@
       <header>
         <img src="logo.png" alt="" width="68" height="68" />
         <h1>Linked to your computer</h1>
-        <p>Photos move straight over your <span class="keep">Wi-Fi</span>, without passing through the internet.</p>
+        <p>Files move straight over your <span class="keep">Wi-Fi</span>, without passing through the internet.</p>
       </header>
 
       <section id="shared" hidden>
         <h2>From your computer</h2>
-        <ul id="shared-photos" class="photos"></ul>
+        <ul id="shared-files" class="files"></ul>
         <p class="hint">
-          To keep one in your photo library, open it, then touch and hold the photo.
+          To keep one in your photo library, open it, then touch and hold it or use Share.
         </p>
       </section>
 
@@ -32,9 +32,9 @@
           <input
             type="file"
             multiple
-            accept="image/heic,image/heif,image/jpeg,image/png,image/webp,image/x-adobe-dng,.heic,.heif,.dng"
+            accept="image/heic,image/heif,image/jpeg,image/png,image/webp,image/x-adobe-dng,.heic,.heif,.dng,video/mp4,video/quicktime,video/x-m4v,video/3gpp,video/webm,video/x-matroska,.mkv"
           />
-          Choose photos
+          Choose photos or videos
         </label>
         <label class="button secondary">
           <input type="file" multiple />
@@ -43,8 +43,8 @@
       </div>
 
       <p id="summary" role="status"></p>
-      <ul id="photos" class="photos"></ul>
-      <noscript><p>Turn on JavaScript to send photos.</p></noscript>
+      <ul id="files" class="files"></ul>
+      <noscript><p>Turn on JavaScript to send files.</p></noscript>
     </main>
     <div class="glow" aria-hidden="true"></div>
   </body>

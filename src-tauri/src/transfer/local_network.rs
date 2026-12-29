@@ -1,14 +1,16 @@
-//! Moves photos over local Wi-Fi, to and from both iOS and Android.
+//! Moves files over local Wi-Fi, to and from both iOS and Android.
 //!
 //! The phone scans a QR code and opens a small page that this computer serves.
 //! The link contains a random secret and only works until the user stops it.
 
 use std::{
     future::poll_fn,
+    io::{self, SeekFrom},
     net::{IpAddr, SocketAddr, UdpSocket},
     path::PathBuf,
     pin::Pin,
     sync::Arc,
+    task::{Context as TaskContext, Poll},
     time::Duration,
 };
 
@@ -28,32 +30,32 @@ use qrcode::{Color, EcLevel, QrCode};
 use serde::Deserialize;
 use tokio::{
     fs::File,
-    io::AsyncWriteExt,
+    io::{AsyncRead, AsyncReadExt, AsyncSeekExt, AsyncWriteExt, ReadBuf, Take},
     net::TcpListener,
-    sync::{oneshot, Semaphore},
+    sync::oneshot,
     time::timeout,
 };
+use tokio_util::io::ReaderStream;
 
 use super::{
-    transfers::{Incoming, Link, Phone, SharedPhoto},
+    transfers::{Incoming, Link, Phone, SharedItem},
     Transfers,
 };
 use crate::{
     devices::platform::Platform,
     error::AppError,
     random::random_id,
-    storage::{self, PartialPhoto},
+    storage::{self, PartialFile},
 };
 
-const MAX_PHOTO_BYTES: u64 = 1024 * 1024 * 1024;
 const MAX_UPLOADS: usize = 4;
-/// Each download holds one photo in memory.
-const MAX_DOWNLOADS: usize = 3;
+/// How much of a file is read from disk at once.
+const READ_SIZE: usize = 512 * 1024;
 /// An upload that sends nothing for this long is given up.
 const STALL_TIMEOUT: Duration = Duration::from_secs(30);
 
 const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self'; \
-     img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; \
+     img-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; \
      frame-ancestors 'none'";
 
 #[derive(Clone)]
@@ -61,7 +63,6 @@ struct Context {
     transfers: Arc<Transfers>,
     token: Arc<str>,
     folder: Arc<PathBuf>,
-    downloads: Arc<Semaphore>,
 }
 
 pub async fn start(transfers: Arc<Transfers>, folder: PathBuf) -> Result<(), AppError> {
@@ -86,7 +87,6 @@ pub async fn start(transfers: Arc<Transfers>, folder: PathBuf) -> Result<(), App
         transfers: transfers.clone(),
         token: token.as_str().into(),
         folder: folder.into(),
-        downloads: Arc::new(Semaphore::new(MAX_DOWNLOADS)),
     };
 
     let (stop, stopped) = oneshot::channel::<()>();
@@ -164,9 +164,9 @@ fn router(context: Context) -> Router {
                 )
             }),
         )
-        .route(&format!("{base}/photos"), post(receive_photo))
+        .route(&format!("{base}/files"), post(receive_file))
         .route(&format!("{base}/shared"), get(list_shared))
-        .route(&format!("{base}/shared/{{id}}"), get(send_photo))
+        .route(&format!("{base}/shared/{{id}}"), get(send_file))
         .layer(middleware::from_fn_with_state(context.clone(), guard))
         .with_state(context)
 }
@@ -222,28 +222,102 @@ async fn page(
     .await
 }
 
-async fn list_shared(State(context): State<Context>) -> Json<Vec<SharedPhoto>> {
+async fn list_shared(State(context): State<Context>) -> Json<Vec<SharedItem>> {
     Json(context.transfers.shared())
 }
 
 #[derive(Deserialize)]
 struct SharedQuery {
-    /// Present when the phone should save the photo instead of showing it.
+    /// Present when the phone should save the file instead of showing it.
     save: Option<String>,
 }
 
-/// Sends the original bytes of one photo the user chose to share.
-async fn send_photo(
+/// Which bytes of a file a phone asked for. Video players ask for parts.
+#[derive(Debug, PartialEq, Eq)]
+enum Part {
+    Whole,
+    Bytes { start: u64, end: u64 },
+    OutOfRange,
+}
+
+/// Reads a `Range` header. Anything other than one simple range gets the whole file.
+fn requested_part(range: Option<&str>, size: u64) -> Part {
+    let Some((first, last)) = range
+        .and_then(|range| range.strip_prefix("bytes="))
+        .and_then(|range| range.split_once('-'))
+    else {
+        return Part::Whole;
+    };
+
+    let (start, end) = match (first.parse::<u64>(), last.parse::<u64>()) {
+        (Ok(start), Ok(end)) if start <= end => (start, end.min(size.saturating_sub(1))),
+        (Ok(start), Err(_)) if last.is_empty() => (start, size.saturating_sub(1)),
+        (Err(_), Ok(count)) if first.is_empty() && count > 0 => {
+            (size.saturating_sub(count), size.saturating_sub(1))
+        }
+        _ => return Part::Whole,
+    };
+    if start >= size {
+        return Part::OutOfRange;
+    }
+    Part::Bytes { start, end }
+}
+
+/// Reads a shared file, and stops as soon as it is no longer shared.
+struct SharedReader {
+    file: Take<File>,
+    context: Context,
+    id: String,
+}
+
+impl AsyncRead for SharedReader {
+    fn poll_read(
+        mut self: Pin<&mut Self>,
+        task: &mut TaskContext<'_>,
+        buffer: &mut ReadBuf<'_>,
+    ) -> Poll<io::Result<()>> {
+        if !self
+            .context
+            .transfers
+            .is_shared(&self.context.token, &self.id)
+        {
+            return Poll::Ready(Err(io::ErrorKind::ConnectionAborted.into()));
+        }
+        Pin::new(&mut self.file).poll_read(task, buffer)
+    }
+}
+
+/// Streams the original bytes of one file the user chose to share.
+async fn send_file(
     State(context): State<Context>,
     Path(id): Path<String>,
     Query(query): Query<SharedQuery>,
-) -> Result<impl IntoResponse, Refusal> {
+    headers: HeaderMap,
+) -> Result<Response, Refusal> {
     let (path, name) = context
         .transfers
         .shared_file(&id)
-        .ok_or(Refusal(StatusCode::NOT_FOUND, "This photo is not shared"))?;
-    let _turn = context.downloads.acquire().await.map_err(|_| NOT_READ)?;
-    let bytes = tokio::fs::read(path).await.map_err(|_| NOT_READ)?;
+        .ok_or(Refusal(StatusCode::NOT_FOUND, "This file is not shared"))?;
+    let mut file = File::open(path).await.map_err(|_| NOT_READ)?;
+    let size = file.metadata().await.map_err(|_| NOT_READ)?.len();
+
+    let range = headers.get(header::RANGE).and_then(|v| v.to_str().ok());
+    let (status, start, length) = match requested_part(range, size) {
+        Part::Whole => (StatusCode::OK, 0, size),
+        Part::Bytes { start, end } => (StatusCode::PARTIAL_CONTENT, start, end - start + 1),
+        Part::OutOfRange => {
+            return Ok((
+                StatusCode::RANGE_NOT_SATISFIABLE,
+                [(header::CONTENT_RANGE, format!("bytes */{size}"))],
+            )
+                .into_response())
+        }
+    };
+    if start > 0 {
+        file.seek(SeekFrom::Start(start))
+            .await
+            .map_err(|_| NOT_READ)?;
+    }
     context.transfers.mark_picked_up(&context.token, &id);
 
     let mode = if query.save.is_some() {
@@ -251,16 +325,31 @@ async fn send_photo(
     } else {
         "inline"
     };
-    Ok((
+    let reader = SharedReader {
+        file: file.take(length),
+        context,
+        id,
+    };
+    let mut response = (
+        status,
         [
             (header::CONTENT_TYPE, storage::content_type(&name).into()),
+            (header::CONTENT_LENGTH, length.to_string()),
+            (header::ACCEPT_RANGES, "bytes".into()),
             (
                 header::CONTENT_DISPOSITION,
                 format!("{mode}; filename*=UTF-8''{}", percent_encode(&name)),
             ),
         ],
-        bytes,
-    ))
+        Body::from_stream(ReaderStream::with_capacity(reader, READ_SIZE)),
+    )
+        .into_response();
+    if status == StatusCode::PARTIAL_CONTENT {
+        let value = format!("bytes {start}-{}/{size}", start + length - 1);
+        let value = HeaderValue::try_from(value).map_err(|_| NOT_READ)?;
+        response.headers_mut().insert(header::CONTENT_RANGE, value);
+    }
+    Ok(response)
 }
 
 fn percent_encode(text: &str) -> String {
@@ -275,11 +364,11 @@ fn percent_encode(text: &str) -> String {
 }
 
 #[derive(Deserialize)]
-struct PhotoQuery {
+struct FileQuery {
     name: String,
 }
 
-/// Why a photo was refused. The text is shown on the phone.
+/// Why a file was refused. The text is shown on the phone.
 struct Refusal(StatusCode, &'static str);
 
 impl IntoResponse for Refusal {
@@ -295,12 +384,12 @@ const NOT_SAVED: Refusal = Refusal(
 );
 const NOT_READ: Refusal = Refusal(
     StatusCode::INTERNAL_SERVER_ERROR,
-    "The computer could not read this photo",
+    "The computer could not read this file",
 );
 const INTERRUPTED: Refusal = Refusal(StatusCode::BAD_REQUEST, "The upload was interrupted");
 const UNSUPPORTED: Refusal = Refusal(
     StatusCode::UNSUPPORTED_MEDIA_TYPE,
-    "This is not a supported photo",
+    "This is not a supported photo or video",
 );
 
 /// Removes the progress row however the upload ends.
@@ -317,9 +406,9 @@ impl Drop for IncomingRow {
     }
 }
 
-async fn receive_photo(
+async fn receive_file(
     State(context): State<Context>,
-    Query(query): Query<PhotoQuery>,
+    Query(query): Query<FileQuery>,
     headers: HeaderMap,
     mut body: Body,
 ) -> Result<StatusCode, Refusal> {
@@ -327,22 +416,16 @@ async fn receive_photo(
         .get(header::CONTENT_LENGTH)
         .and_then(|value| value.to_str().ok()?.parse::<u64>().ok())
         .ok_or(Refusal(StatusCode::LENGTH_REQUIRED, "The size is missing"))?;
-    if total > MAX_PHOTO_BYTES {
-        return Err(Refusal(
-            StatusCode::PAYLOAD_TOO_LARGE,
-            "This photo is too large",
-        ));
-    }
     if context.transfers.incoming_count() >= MAX_UPLOADS {
         return Err(Refusal(
             StatusCode::TOO_MANY_REQUESTS,
-            "Too many photos at once",
+            "Too many files at once",
         ));
     }
 
     let name = storage::clean_name(&query.name);
     let id = random_id().map_err(|_| NOT_SAVED)?;
-    let partial = PartialPhoto::new(&context.folder, &id).map_err(|_| NOT_SAVED)?;
+    let partial = PartialFile::new(&context.folder, &id).map_err(|_| NOT_SAVED)?;
     let row = IncomingRow {
         context: context.clone(),
         id: id.clone(),
@@ -401,12 +484,10 @@ async fn receive_photo(
     // Windows cannot rename a file that is still open.
     drop(file.into_std().await);
 
-    let photo = partial
+    let file = partial
         .finish(&context.folder, &name)
         .map_err(|_| NOT_SAVED)?;
-    context
-        .transfers
-        .finish_incoming(&context.token, &id, photo);
+    context.transfers.finish_incoming(&context.token, &id, file);
     drop(row);
 
     Ok(StatusCode::CREATED)
@@ -442,6 +523,20 @@ mod tests {
     fn file_names_are_safe_in_headers() {
         assert_eq!(percent_encode("a\"\r\nb.jpg"), "a%22%0D%0Ab.jpg");
         assert_eq!(percent_encode("\u{e9}.png"), "%C3%A9.png");
+    }
+
+    #[test]
+    fn understands_the_ranges_video_players_ask_for() {
+        let part = |range| requested_part(Some(range), 100);
+        assert_eq!(requested_part(None, 100), Part::Whole);
+        assert_eq!(part("bytes=0-1"), Part::Bytes { start: 0, end: 1 });
+        assert_eq!(part("bytes=40-"), Part::Bytes { start: 40, end: 99 });
+        assert_eq!(part("bytes=90-500"), Part::Bytes { start: 90, end: 99 });
+        assert_eq!(part("bytes=-10"), Part::Bytes { start: 90, end: 99 });
+        assert_eq!(part("bytes=100-"), Part::OutOfRange);
+        assert_eq!(part("bytes=5-2"), Part::Whole);
+        assert_eq!(part("bytes=0-1,5-9"), Part::Whole);
+        assert_eq!(requested_part(Some("bytes=0-"), 0), Part::OutOfRange);
     }
 
     #[test]

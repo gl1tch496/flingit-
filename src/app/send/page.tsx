@@ -2,7 +2,7 @@
 
 import { PageHeader } from "@/components/layout/page-header";
 import { LinkPanel, phoneStatus } from "@/components/transfer/link-panel";
-import { PhotoRow } from "@/components/transfer/photo-row";
+import { FileRow } from "@/components/transfer/file-row";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { IconButton } from "@/components/ui/icon-button";
@@ -10,23 +10,23 @@ import { Message } from "@/components/ui/message";
 import { useAction } from "@/hooks/use-action";
 import { useTransfers } from "@/hooks/use-transfers";
 import { formatSize } from "@/lib/format";
-import { closeLink, sharePhotos, unsharePhoto } from "@/lib/tauri";
+import { closeLink, shareFiles, unshareFile } from "@/lib/tauri";
 
-async function choosePhotos(): Promise<string | void> {
-  const skipped = await sharePhotos();
+async function chooseFiles(): Promise<string | void> {
+  const skipped = await shareFiles();
   if (skipped > 0) {
-    return `${skipped} ${skipped === 1 ? "file was" : "files were"} skipped. Flingit sends HEIC, JPEG, PNG, WebP and DNG photos up to 256 MB.`;
+    return `${skipped} ${skipped === 1 ? "file was" : "files were"} skipped. Flingit sends photos (HEIC, JPEG, PNG, WebP, DNG) and videos (MP4, MOV, 3GP, WebM, MKV).`;
   }
 }
 
 export default function SendPage() {
   const { link, phones, shared } = useTransfers();
   const { busy, message, run } = useAction();
-  const pickedUp = shared.filter((photo) => photo.pickedUp).length;
+  const pickedUp = shared.filter((file) => file.pickedUp).length;
 
   return (
     <>
-      <PageHeader title="Send" description="Bring photos from this computer to your phone." />
+      <PageHeader title="Send" description="Bring photos and videos from this computer to your phone." />
 
       {link && shared.length > 0 ? (
         <LinkPanel
@@ -35,29 +35,29 @@ export default function SendPage() {
           status={
             pickedUp > 0 ? `${pickedUp} of ${shared.length} opened on phone` : phoneStatus(phones)
           }
-          rows={shared.map((photo) => (
-            <PhotoRow
-              key={photo.id}
-              name={photo.name}
+          rows={shared.map((file) => (
+            <FileRow
+              key={file.id}
+              name={file.name}
               detail={
-                photo.pickedUp
-                  ? `${formatSize(photo.size)}, opened on phone`
-                  : `${formatSize(photo.size)}, ready`
+                file.pickedUp
+                  ? `${formatSize(file.size)}, opened on phone`
+                  : `${formatSize(file.size)}, ready`
               }
-              done={photo.pickedUp}
+              done={file.pickedUp}
             >
               <IconButton
                 icon="stop"
-                label={`Remove ${photo.name}`}
+                label={`Remove ${file.name}`}
                 className="-mr-2 size-9!"
-                onClick={() => run(() => unsharePhoto(photo.id))}
+                onClick={() => run(() => unshareFile(file.id))}
               />
-            </PhotoRow>
+            </FileRow>
           ))}
-          lastStep="Open the link and save your photos."
+          lastStep="Open the link and save your files."
         >
-          <Button icon="photo" disabled={busy} onClick={() => run(choosePhotos)}>
-            Add photos
+          <Button icon="photo" disabled={busy} onClick={() => run(chooseFiles)}>
+            Add files
           </Button>
           <Button variant="secondary" icon="stop" onClick={() => run(closeLink)}>
             Stop
@@ -66,16 +66,16 @@ export default function SendPage() {
       ) : (
         <EmptyState
           icon="send"
-          title="Send photos to your phone"
-          description="Choose photos, then scan the code with your iPhone or Android phone to open them there."
+          title="Send files to your phone"
+          description="Choose photos and videos, then scan the code with your iPhone or Android phone to open them there."
         >
           <Button
             icon="photo"
             className="mt-7 short:mt-5"
             disabled={busy}
-            onClick={() => run(choosePhotos)}
+            onClick={() => run(chooseFiles)}
           >
-            Choose photos
+            Choose files
           </Button>
         </EmptyState>
       )}

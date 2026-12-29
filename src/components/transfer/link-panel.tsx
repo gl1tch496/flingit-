@@ -20,7 +20,7 @@ interface LinkPanelProps {
 export const phoneName = (phone: Phone) =>
   phone.platform ? platformLabels[phone.platform] : "Other device";
 
-/** What to say before any photo has moved. */
+/** What to say before any file has moved. */
 export const phoneStatus = (phones: Phone[]) =>
   phones.length > 0 ? `${phones.map(phoneName).join(" and ")} linked` : "Waiting for a phone";
 

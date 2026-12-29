@@ -18,7 +18,7 @@ pub fn clean_name(name: &str) -> String {
     let (stem, extension) = safe.rsplit_once('.').unwrap_or((safe, ""));
     let mut stem: String = stem.chars().take(MAX_STEM_CHARS).collect();
     if stem.is_empty() {
-        stem = "photo".into();
+        stem = "file".into();
     }
     if is_reserved(&stem) {
         stem.insert(0, '_');
@@ -57,7 +57,7 @@ mod tests {
         assert_eq!(clean_name("C:\\Windows\\a.png"), "a.png");
         assert_eq!(clean_name("a.jpg:stream.jpg"), "a.jpg_stream.jpg");
         assert_eq!(clean_name("a\0b?.jpg"), "a_b_.jpg");
-        assert_eq!(clean_name(".."), "photo");
+        assert_eq!(clean_name(".."), "file");
         assert_eq!(clean_name("con.jpg"), "_con.jpg");
         assert_eq!(clean_name("COM1.x.jpg"), "_COM1.x.jpg");
     }

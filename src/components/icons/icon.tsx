@@ -10,6 +10,7 @@ import {
   Setting2,
   SidebarLeft,
   TickCircle,
+  VideoSquare,
   type Icon as IconsaxIcon,
 } from "iconsax-reactjs";
 import { cn } from "@/lib/cn";
@@ -32,6 +33,7 @@ const icons = {
   stop: { component: CloseCircle },
   folder: { component: FolderOpen },
   photo: { component: Gallery },
+  video: { component: VideoSquare },
   done: { component: TickCircle },
 } satisfies Record<string, IconDefinition>;
 

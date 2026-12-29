@@ -11,7 +11,7 @@ export function useAction() {
   /** The action may return a message to show. */
   async function run(action: () => Promise<string | void>) {
     if (!isDesktopApp()) {
-      setMessage("Open the Flingit desktop app to move photos.");
+      setMessage("Open the Flingit desktop app to move files.");
       return;
     }
     setBusy(true);

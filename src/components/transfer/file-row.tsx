@@ -3,12 +3,13 @@
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/icons";
+import { isVideo } from "@/lib/format";
 import { offsets, transitions } from "@/lib/motion";
 
-interface PhotoRowProps {
+interface FileRowProps {
   name: string;
   detail: string;
-  /** From 0 to 1. Leave it out for a photo that is not moving. */
+  /** From 0 to 1. Leave it out for a file that is not moving. */
   progress?: number;
   /** Shows a check mark. */
   done?: boolean;
@@ -16,7 +17,7 @@ interface PhotoRowProps {
   children?: ReactNode;
 }
 
-export function PhotoRow({ name, detail, progress, done, children }: PhotoRowProps) {
+export function FileRow({ name, detail, progress, done, children }: FileRowProps) {
   return (
     <motion.li
       layout="position"
@@ -25,7 +26,7 @@ export function PhotoRow({ name, detail, progress, done, children }: PhotoRowPro
       animate={{ opacity: 1, y: 0 }}
       transition={transitions.arrive}
     >
-      <PhotoIcon />
+      <FileIcon video={isVideo(name)} />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{name}</span>
         <span className="block truncate text-xs text-muted tabular-nums">{detail}</span>
@@ -45,12 +46,12 @@ export function PhotoRow({ name, detail, progress, done, children }: PhotoRowPro
   );
 }
 
-/** A photo as a small plate of brushed metal in the logo colors. */
-function PhotoIcon() {
+/** A photo or video as a small plate of brushed metal in the logo colors. */
+function FileIcon({ video }: { video: boolean }) {
   return (
     <span className="shrink-0 rounded-tooltip bg-(image:--metal-edge) p-px">
       <span className="grid size-9.5 place-items-center rounded-[calc(var(--radius-tooltip)-1px)] bg-(image:--metal-plate) text-on-brand">
-        <Icon name="photo" size={22} tone="inherit" solid />
+        <Icon name={video ? "video" : "photo"} size={22} tone="inherit" solid />
       </span>
     </span>
   );

@@ -8,9 +8,9 @@
     "allow-watch-transfers",
     "allow-open-link",
     "allow-close-link",
-    "allow-share-photos",
-    "allow-unshare-photo",
-    "allow-list-photos",
-    "allow-open-photo-folder"
+    "allow-share-files",
+    "allow-unshare-file",
+    "allow-list-files",
+    "allow-open-folder"
   ]
 }

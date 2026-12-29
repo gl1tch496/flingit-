@@ -1,6 +1,6 @@
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import type { AppInfo } from "@/types/app";
-import type { Photo, TransferSnapshot } from "@/types/transfer";
+import type { MediaFile, TransferSnapshot } from "@/types/transfer";
 
 /** False when the UI runs in a plain browser with `pnpm dev`. */
 export const isDesktopApp = isTauri;
@@ -20,11 +20,11 @@ export async function watchTransfers(onChange: (snapshot: TransferSnapshot) => v
 export const openLink = () => invoke<void>("open_link");
 export const closeLink = () => invoke<void>("close_link");
 /** Opens the file picker. Returns how many picked files could not be used. */
-export const sharePhotos = () => invoke<number>("share_photos");
-export const unsharePhoto = (id: string) => invoke<void>("unshare_photo", { id });
-export const openPhotoFolder = () => invoke<void>("open_photo_folder");
+export const shareFiles = () => invoke<number>("share_files");
+export const unshareFile = (id: string) => invoke<void>("unshare_file", { id });
+export const openFolder = () => invoke<void>("open_folder");
 
-export async function listPhotos(): Promise<Photo[]> {
+export async function listFiles(): Promise<MediaFile[]> {
   if (!isTauri()) return [];
-  return invoke<Photo[]>("list_photos");
+  return invoke<MediaFile[]>("list_files");
 }

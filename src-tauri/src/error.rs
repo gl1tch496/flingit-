@@ -11,7 +11,7 @@ pub enum AppError {
     NoNetwork,
     /// The local server could not start.
     Server(io::Error),
-    /// The photo folder could not be found, created or read.
+    /// The file folder could not be found, created or read.
     Folder(io::Error),
     /// The system's secure random source failed.
     Random,
@@ -28,7 +28,7 @@ impl fmt::Display for AppError {
                 "This computer is not on a network. Connect it to the same Wi-Fi as your phone."
             ),
             Self::Server(source) => write!(f, "Receiving could not start: {source}"),
-            Self::Folder(source) => write!(f, "The photo folder could not be used: {source}"),
+            Self::Folder(source) => write!(f, "The file folder could not be used: {source}"),
             Self::Random => write!(f, "A secure link could not be created."),
             Self::QrCode => write!(f, "The QR code could not be created."),
         }

@@ -2,40 +2,40 @@
 
 import { PageHeader } from "@/components/layout/page-header";
 import { LinkPanel, phoneStatus } from "@/components/transfer/link-panel";
-import { PhotoRow } from "@/components/transfer/photo-row";
+import { FileRow } from "@/components/transfer/file-row";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Message } from "@/components/ui/message";
 import { useAction } from "@/hooks/use-action";
 import { useTransfers } from "@/hooks/use-transfers";
 import { formatSize } from "@/lib/format";
-import { closeLink, openLink, openPhotoFolder } from "@/lib/tauri";
+import { closeLink, openLink, openFolder } from "@/lib/tauri";
 
 export default function ReceivePage() {
-  const { link, phones, incoming, photos, photoCount } = useTransfers();
+  const { link, phones, incoming, files, fileCount } = useTransfers();
   const { busy, message, run } = useAction();
 
   let status = phoneStatus(phones);
-  if (photoCount > 0) status = `${photoCount} ${photoCount === 1 ? "photo" : "photos"} received`;
-  if (incoming.length > 0) status = "Receiving photos";
+  if (fileCount > 0) status = `${fileCount} ${fileCount === 1 ? "file" : "files"} received`;
+  if (incoming.length > 0) status = "Receiving files";
 
   const rows = [
-    ...incoming.map((photo) => (
-      <PhotoRow
-        key={photo.id}
-        name={photo.name}
-        detail={`${formatSize(photo.received)} of ${formatSize(photo.total)}`}
-        progress={photo.total > 0 ? photo.received / photo.total : 0}
+    ...incoming.map((file) => (
+      <FileRow
+        key={file.id}
+        name={file.name}
+        detail={`${formatSize(file.received)} of ${formatSize(file.total)}`}
+        progress={file.total > 0 ? file.received / file.total : 0}
       />
     )),
-    ...photos.map((photo) => (
-      <PhotoRow key={photo.name} name={photo.name} detail={formatSize(photo.size)} done />
+    ...files.map((file) => (
+      <FileRow key={file.name} name={file.name} detail={formatSize(file.size)} done />
     )),
   ];
 
   return (
     <>
-      <PageHeader title="Receive" description="Bring photos from your phone to this computer." />
+      <PageHeader title="Receive" description="Bring photos and videos from your phone to this computer." />
 
       {link ? (
         <LinkPanel
@@ -43,9 +43,9 @@ export default function ReceivePage() {
           phones={phones}
           status={status}
           rows={rows}
-          lastStep="Open the link and choose your photos."
+          lastStep="Open the link and choose your photos and videos."
         >
-          <Button icon="folder" onClick={() => run(openPhotoFolder)}>
+          <Button icon="folder" onClick={() => run(openFolder)}>
             Open folder
           </Button>
           <Button variant="secondary" icon="stop" onClick={() => run(closeLink)}>
@@ -55,8 +55,8 @@ export default function ReceivePage() {
       ) : (
         <EmptyState
           icon="receive"
-          title="Ready for your photos"
-          description="Show a code, scan it with your iPhone or Android phone, and send photos over your Wi-Fi."
+          title="Ready for your files"
+          description="Show a code, scan it with your iPhone or Android phone, and send photos and videos over your Wi-Fi."
         >
           <Button
             icon="scan"

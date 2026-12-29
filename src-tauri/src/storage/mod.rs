@@ -1,4 +1,4 @@
-//! Saves received photos exactly as they arrived, byte for byte.
+//! Saves received files exactly as they arrived, byte for byte.
 
 mod format;
 mod name;
@@ -12,29 +12,29 @@ use std::{
 
 use serde::Serialize;
 
-pub use format::{content_type, is_supported, EXTENSIONS, HEADER_LEN};
+pub use format::{content_type, extensions, is_supported, HEADER_LEN};
 pub use name::clean_name;
 
 const PARTIAL_SUFFIX: &str = ".flingit-part";
 const LIST_LIMIT: usize = 200;
 
-/// Matches `Photo` in `src/types/transfer.ts`.
+/// Matches `MediaFile` in `src/types/transfer.ts`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Photo {
+pub struct MediaFile {
     pub name: String,
     pub size: u64,
     /// Milliseconds since 1970.
     pub received_at: u64,
 }
 
-/// A photo that is still arriving. Dropping it deletes the unfinished file.
-pub struct PartialPhoto {
+/// A file that is still arriving. Dropping it deletes the unfinished file.
+pub struct PartialFile {
     path: PathBuf,
     finished: bool,
 }
 
-impl PartialPhoto {
+impl PartialFile {
     /// `id` must be unique, so uploads never share a file.
     pub fn new(folder: &Path, id: &str) -> io::Result<Self> {
         fs::create_dir_all(folder)?;
@@ -49,7 +49,7 @@ impl PartialPhoto {
     }
 
     /// Gives the complete file its real name. Never replaces another file.
-    pub fn finish(mut self, folder: &Path, name: &str) -> io::Result<Photo> {
+    pub fn finish(mut self, folder: &Path, name: &str) -> io::Result<MediaFile> {
         let target = reserve_name(folder, name)?;
 
         if let Err(error) = fs::rename(&self.path, &target) {
@@ -62,7 +62,7 @@ impl PartialPhoto {
     }
 }
 
-impl Drop for PartialPhoto {
+impl Drop for PartialFile {
     fn drop(&mut self) {
         if !self.finished {
             let _ = fs::remove_file(&self.path);
@@ -96,33 +96,33 @@ fn reserve_name(folder: &Path, name: &str) -> io::Result<PathBuf> {
     Err(io::Error::from(io::ErrorKind::AlreadyExists))
 }
 
-pub fn list(folder: &Path) -> io::Result<Vec<Photo>> {
+pub fn list(folder: &Path) -> io::Result<Vec<MediaFile>> {
     let entries = match fs::read_dir(folder) {
         Ok(entries) => entries,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(error) => return Err(error),
     };
 
-    let mut photos: Vec<Photo> = entries
+    let mut files: Vec<MediaFile> = entries
         .filter_map(Result::ok)
         .map(|entry| entry.path())
-        .filter(|path| path.is_file() && format::has_photo_extension(path))
+        .filter(|path| path.is_file() && format::kind_of(path).is_some())
         .filter_map(|path| describe(&path).ok())
         .collect();
 
-    photos.sort_by_key(|photo| std::cmp::Reverse(photo.received_at));
-    photos.truncate(LIST_LIMIT);
-    Ok(photos)
+    files.sort_by_key(|file| std::cmp::Reverse(file.received_at));
+    files.truncate(LIST_LIMIT);
+    Ok(files)
 }
 
-fn describe(path: &Path) -> io::Result<Photo> {
+fn describe(path: &Path) -> io::Result<MediaFile> {
     let metadata = fs::metadata(path)?;
     let received_at = metadata
         .modified()?
         .duration_since(UNIX_EPOCH)
         .map_or(0, |time| time.as_millis() as u64);
 
-    Ok(Photo {
+    Ok(MediaFile {
         name: path
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
@@ -146,7 +146,7 @@ mod tests {
     fn keeps_every_byte_and_never_replaces_a_file() {
         let folder = test_folder("finish");
         for content in [b"first", b"other"] {
-            let partial = PartialPhoto::new(&folder, "id").unwrap();
+            let partial = PartialFile::new(&folder, "id").unwrap();
             fs::write(partial.path(), content).unwrap();
             partial.finish(&folder, "a.jpg").unwrap();
         }
@@ -158,9 +158,9 @@ mod tests {
     }
 
     #[test]
-    fn deletes_an_unfinished_photo() {
+    fn deletes_an_unfinished_file() {
         let folder = test_folder("drop");
-        let partial = PartialPhoto::new(&folder, "id").unwrap();
+        let partial = PartialFile::new(&folder, "id").unwrap();
         fs::write(partial.path(), b"half").unwrap();
         drop(partial);
 

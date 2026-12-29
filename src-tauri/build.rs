@@ -6,10 +6,10 @@ fn main() {
         "watch_transfers",
         "open_link",
         "close_link",
-        "share_photos",
-        "unshare_photo",
-        "list_photos",
-        "open_photo_folder",
+        "share_files",
+        "unshare_file",
+        "list_files",
+        "open_folder",
     ]);
 
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))

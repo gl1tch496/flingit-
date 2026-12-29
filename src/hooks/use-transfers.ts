@@ -8,8 +8,8 @@ const empty: TransferSnapshot = {
   link: null,
   phones: [],
   incoming: [],
-  photos: [],
-  photoCount: 0,
+  files: [],
+  fileCount: 0,
   shared: [],
 };
 

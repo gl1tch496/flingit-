@@ -1,7 +1,7 @@
 [package]
 name = "flingit"
 version = "0.1.0"
-description = "Open source desktop app that moves photos between iPhone or Android phones and your computer at original quality."
+description = "Open source desktop app that moves photos and videos between iPhone or Android phones and your computer at original quality."
 authors = ["Flingit contributors"]
 license = "MIT"
 edition = "2021"
@@ -23,6 +23,7 @@ serde = { version = "1", features = ["derive"] }
 tauri = { version = "2.13", features = [] }
 tauri-plugin-dialog = "2.8.4"
 tokio = { version = "1.55.1", default-features = false, features = ["fs", "io-util", "net", "sync", "time"] }
+tokio-util = { version = "0.7.20", default-features = false, features = ["io"] }
 
 [workspace]
 # Picks dependency versions that support the `rust-version` above.

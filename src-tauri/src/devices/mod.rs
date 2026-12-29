@@ -1,3 +1,3 @@
-//! Phones that can send photos to Flingit.
+//! Phones that can exchange files with Flingit.
 
 pub mod platform;

@@ -15,12 +15,10 @@ use tokio::sync::oneshot;
 use crate::{
     devices::platform::Platform,
     random::random_id,
-    storage::{self, Photo},
+    storage::{self, MediaFile},
 };
 
 const RECENT_LIMIT: usize = 50;
-/// Photos are read into memory before they are sent, so they need a limit.
-const MAX_SHARED_BYTES: u64 = 256 * 1024 * 1024;
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(80);
 
 /// Everything the UI shows about the open link.
@@ -32,10 +30,10 @@ pub struct Snapshot {
     pub phones: Vec<Phone>,
     pub incoming: Vec<Incoming>,
     /// Newest first, limited to the latest ones.
-    pub photos: Vec<Photo>,
-    pub photo_count: usize,
-    /// Photos on this computer that phones may pick up.
-    pub shared: Vec<SharedPhoto>,
+    pub files: Vec<MediaFile>,
+    pub file_count: usize,
+    /// Files on this computer that phones may pick up.
+    pub shared: Vec<SharedItem>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -62,24 +60,24 @@ pub struct Incoming {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct SharedPhoto {
+pub struct SharedItem {
     pub id: String,
     pub name: String,
     pub size: u64,
-    /// True once a phone has asked for this photo.
+    /// True once a phone has asked for this item.
     pub picked_up: bool,
 }
 
-/// A photo the user chose to send, with its place on this computer. The path
+/// A item the user chose to send, with its place on this computer. The path
 /// stays in Rust. Phones and the UI only see the random id.
 #[derive(Debug, Clone)]
 pub struct SharedFile {
     path: PathBuf,
-    photo: SharedPhoto,
+    item: SharedItem,
 }
 
 impl SharedFile {
-    /// Returns nothing if the file cannot be read or is not a supported photo.
+    /// Returns nothing if the file cannot be read or is not a supported item.
     pub fn open(path: PathBuf) -> Option<Self> {
         let name = path.file_name()?.to_string_lossy().into_owned();
         let mut header = [0u8; storage::HEADER_LEN];
@@ -87,12 +85,12 @@ impl SharedFile {
         file.read_exact(&mut header).ok()?;
         let size = file.metadata().ok()?.len();
 
-        if !storage::is_supported(&name, &header) || size > MAX_SHARED_BYTES {
+        if !storage::is_supported(&name, &header) {
             return None;
         }
         Some(Self {
             path,
-            photo: SharedPhoto {
+            item: SharedItem {
                 id: random_id().ok()?,
                 name,
                 size,
@@ -200,18 +198,18 @@ impl Transfers {
         });
     }
 
-    /// Offers more photos. A file that is already offered is not added twice.
+    /// Offers more files. A file that is already offered is not added twice.
     pub fn share(&self, files: Vec<SharedFile>) {
         let mut inner = self.lock();
         if inner.session.is_none() {
             return;
         }
-        for SharedFile { path, photo } in files {
+        for SharedFile { path, item } in files {
             if inner.shared_paths.values().any(|known| *known == path) {
                 continue;
             }
-            inner.shared_paths.insert(photo.id.clone(), path);
-            inner.snapshot.shared.push(photo);
+            inner.shared_paths.insert(item.id.clone(), path);
+            inner.snapshot.shared.push(item);
         }
         inner.notify();
     }
@@ -219,26 +217,33 @@ impl Transfers {
     pub fn unshare(&self, id: &str) {
         let mut inner = self.lock();
         inner.shared_paths.remove(id);
-        inner.snapshot.shared.retain(|photo| photo.id != id);
+        inner.snapshot.shared.retain(|item| item.id != id);
         inner.notify();
     }
 
-    pub fn shared(&self) -> Vec<SharedPhoto> {
+    pub fn shared(&self) -> Vec<SharedItem> {
         self.lock().snapshot.shared.clone()
     }
 
     pub fn shared_file(&self, id: &str) -> Option<(PathBuf, String)> {
         let inner = self.lock();
         let path = inner.shared_paths.get(id)?.clone();
-        let photo = inner.snapshot.shared.iter().find(|photo| photo.id == id)?;
-        Some((path, photo.name.clone()))
+        let item = inner.snapshot.shared.iter().find(|item| item.id == id)?;
+        Some((path, item.name.clone()))
+    }
+
+    /// False once the link is closed or the user stopped sharing the file.
+    pub fn is_shared(&self, token: &str, id: &str) -> bool {
+        let inner = self.lock();
+        inner.session.as_ref().is_some_and(|s| s.token == token)
+            && inner.shared_paths.contains_key(id)
     }
 
     pub fn mark_picked_up(&self, token: &str, id: &str) {
         self.update(token, |inner| {
             match inner.snapshot.shared.iter_mut().find(|p| p.id == id) {
-                Some(photo) if !photo.picked_up => {
-                    photo.picked_up = true;
+                Some(item) if !item.picked_up => {
+                    item.picked_up = true;
                     true
                 }
                 _ => false,
@@ -280,13 +285,13 @@ impl Transfers {
         });
     }
 
-    pub fn finish_incoming(&self, token: &str, id: &str, photo: Photo) {
+    pub fn finish_incoming(&self, token: &str, id: &str, item: MediaFile) {
         self.update(token, |inner| {
             let snapshot = &mut inner.snapshot;
             snapshot.incoming.retain(|item| item.id != id);
-            snapshot.photos.insert(0, photo);
-            snapshot.photos.truncate(RECENT_LIMIT);
-            snapshot.photo_count += 1;
+            snapshot.files.insert(0, item);
+            snapshot.files.truncate(RECENT_LIMIT);
+            snapshot.file_count += 1;
             true
         });
     }
@@ -297,16 +302,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_shares_real_photos_while_the_link_is_open() {
+    fn only_shares_supported_files_while_the_link_is_open() {
         let folder = std::env::temp_dir().join(format!("flingit-share-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
-        let (photo, fake) = (folder.join("a.png"), folder.join("b.png"));
-        std::fs::write(&photo, b"\x89PNG\r\n\x1a\n0000").unwrap();
-        std::fs::write(&fake, b"not a photo at all").unwrap();
+        let (item, fake) = (folder.join("a.png"), folder.join("b.png"));
+        std::fs::write(&item, b"\x89PNG\r\n\x1a\n0000").unwrap();
+        std::fs::write(&fake, b"not a item at all").unwrap();
 
         assert!(SharedFile::open(fake).is_none());
-        let file = SharedFile::open(photo).unwrap();
-        let id = file.photo.id.clone();
+        let file = SharedFile::open(item).unwrap();
+        let id = file.item.id.clone();
 
         let transfers = Transfers::default();
         transfers.share(vec![file.clone()]);
