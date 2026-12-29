@@ -10,7 +10,7 @@ export function Flag({ language }: { language: Language }) {
   return (
     <span
       aria-hidden="true"
-      className="h-3.5 w-5.25 shrink-0 overflow-hidden rounded-[3px] ring-1 ring-line-strong"
+      className="h-4.5 w-6.75 shrink-0 overflow-hidden rounded-[4px] ring-1 ring-line-strong"
     >
       <Drawing className="block size-full" />
     </span>
