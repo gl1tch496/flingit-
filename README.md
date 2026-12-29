@@ -99,7 +99,8 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUC
 
 ## License
 
-Flingit's own code is available under the [MIT License](LICENSE). Two parts have their own terms:
+Flingit's own code is available under the [MIT License](LICENSE). Three parts come from others:
 
 - **Icons** are from [Iconsax](https://iconsax.io), installed through the `iconsax-reactjs` package. The package is MIT, but the [Iconsax terms](https://docs.iconsax.io/license-and-terms/license) cover the artwork and do not allow sharing the icon files on their own. Do not copy icon SVGs into this repository.
+- **Flags** are from [country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons), under the MIT License.
 - **Figtree**, the bundled font, uses the [SIL Open Font License 1.1](src/app/fonts/OFL.txt).

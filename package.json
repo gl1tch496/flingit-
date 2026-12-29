@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
+    "country-flag-icons": "1.6.20",
     "iconsax-reactjs": "0.0.8",
     "motion": "^15.0.3",
     "next": "16.5.3",

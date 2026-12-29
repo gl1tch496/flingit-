@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { Flag } from "@/components/icons";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -60,7 +61,10 @@ export default function SettingsPage() {
             <Choice
               label={t.settings.language}
               value={language}
-              options={languages}
+              options={languages.map((option) => ({
+                ...option,
+                icon: <Flag language={option.value} />,
+              }))}
               onValueChange={setLanguage}
             />
           </Row>
