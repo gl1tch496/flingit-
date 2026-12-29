@@ -1,4 +1,5 @@
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
+import type { Language } from "@/i18n";
 import type { AppInfo } from "@/types/app";
 import type { Options, Settings } from "@/types/settings";
 import type { MediaFile, TransferSnapshot } from "@/types/transfer";
@@ -18,9 +19,14 @@ export async function getSettings(): Promise<Settings | null> {
   return invoke<Settings>("get_settings");
 }
 
+/** Tells Rust which language the phone page should use. */
+export async function syncLanguage(language: Language): Promise<void> {
+  if (isTauri()) await invoke("set_language", { language });
+}
+
 export const saveOptions = (options: Options) => invoke<Settings>("save_options", { options });
 /** Opens the folder picker. Nothing changes if the user cancels. */
-export const chooseFolder = () => invoke<Settings>("choose_folder");
+export const chooseFolder = (title: string) => invoke<Settings>("choose_folder", { title });
 export const resetFolder = () => invoke<Settings>("reset_folder");
 
 /** Calls back with the current state now, and again after every change. */
@@ -32,7 +38,8 @@ export async function watchTransfers(onChange: (snapshot: TransferSnapshot) => v
 export const openLink = () => invoke<void>("open_link");
 export const closeLink = () => invoke<void>("close_link");
 /** Opens the file picker. Returns how many picked files could not be used. */
-export const shareFiles = () => invoke<number>("share_files");
+export const shareFiles = (title: string, filter: string) =>
+  invoke<number>("share_files", { title, filter });
 export const unshareFile = (id: string) => invoke<void>("unshare_file", { id });
 export const openFolder = () => invoke<void>("open_folder");
 

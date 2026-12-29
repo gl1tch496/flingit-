@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import { Icon } from "@/components/icons";
 import { platformLabels } from "@/config/site";
+import { useLanguage } from "@/hooks/use-language";
+import type { Messages } from "@/i18n";
 import type { Phone, TransferLink } from "@/types/transfer";
 import { QrCode } from "./qr-code";
 
@@ -17,20 +19,17 @@ interface LinkPanelProps {
   children: ReactNode;
 }
 
-export const phoneName = (phone: Phone) =>
-  phone.platform ? platformLabels[phone.platform] : "Other device";
+export const phoneName = (phone: Phone, t: Messages) =>
+  phone.platform ? platformLabels[phone.platform] : t.link.otherDevice;
 
 /** What to say before any file has moved. */
-export const phoneStatus = (phones: Phone[]) =>
-  phones.length > 0 ? `${phones.map(phoneName).join(" and ")} linked` : "Waiting for a phone";
+export const phoneStatus = (phones: Phone[], t: Messages) =>
+  phones.length > 0 ? t.link.linked(phones.map((phone) => phoneName(phone, t))) : t.link.waiting;
 
 /** The QR code next to the live list. Used by Receive and Send. */
 export function LinkPanel({ link, phones, status, rows, lastStep, children }: LinkPanelProps) {
-  const steps = [
-    "Connect your phone to the same Wi-Fi as this computer.",
-    "Scan the code with the camera on your iPhone or Android phone.",
-    lastStep,
-  ];
+  const { t } = useLanguage();
+  const steps = [t.link.stepWifi, t.link.stepScan, lastStep];
 
   return (
     <section className="flex flex-1 items-center justify-center gap-10 py-6 short:gap-8 short:py-3">
@@ -56,9 +55,7 @@ export function LinkPanel({ link, phones, status, rows, lastStep, children }: Li
                 </li>
               ))}
             </ol>
-            <p className="mt-3 text-xs text-muted">
-              If the page does not open, allow Flingit in your firewall.
-            </p>
+            <p className="mt-3 text-xs text-muted">{t.link.firewall}</p>
           </>
         )}
 

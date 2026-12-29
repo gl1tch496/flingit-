@@ -29,6 +29,7 @@ pub fn run() -> Result<(), AppError> {
         .invoke_handler(tauri::generate_handler![
             commands::app::get_app_info,
             commands::settings::get_settings,
+            commands::settings::set_language,
             commands::settings::save_options,
             commands::settings::choose_folder,
             commands::settings::reset_folder,

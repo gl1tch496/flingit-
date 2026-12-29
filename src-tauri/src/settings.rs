@@ -18,6 +18,15 @@ pub enum Organize {
     Phone,
 }
 
+/// The language of the phone page. Matches `Language` in `src/i18n/index.ts`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Language {
+    #[default]
+    En,
+    Ar,
+}
+
 /// The choices the UI may change directly.
 /// Matches `Options` in `src/types/settings.ts`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -64,6 +73,8 @@ pub struct SettingsStore {
     file: PathBuf,
     default_folder: PathBuf,
     saved: Mutex<Saved>,
+    /// The UI remembers this one and sends it at every start.
+    language: Mutex<Language>,
 }
 
 impl SettingsStore {
@@ -77,6 +88,7 @@ impl SettingsStore {
             file,
             default_folder,
             saved: Mutex::new(saved),
+            language: Mutex::default(),
         }
     }
 
@@ -94,6 +106,14 @@ impl SettingsStore {
             custom_folder: saved.folder.is_some(),
             options: saved.options,
         }
+    }
+
+    pub fn language(&self) -> Language {
+        *self.language.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn set_language(&self, language: Language) {
+        *self.language.lock().unwrap_or_else(PoisonError::into_inner) = language;
     }
 
     pub fn set_options(&self, options: Options) -> io::Result<()> {

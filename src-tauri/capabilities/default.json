@@ -6,6 +6,7 @@
   "permissions": [
     "allow-get-app-info",
     "allow-get-settings",
+    "allow-set-language",
     "allow-save-options",
     "allow-choose-folder",
     "allow-reset-folder",

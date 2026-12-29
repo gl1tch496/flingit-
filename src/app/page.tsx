@@ -7,35 +7,38 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Message } from "@/components/ui/message";
 import { useAction } from "@/hooks/use-action";
+import { useLanguage } from "@/hooks/use-language";
 import { useTransfers } from "@/hooks/use-transfers";
-import { formatSize } from "@/lib/format";
+import { formatSize, joinDetails } from "@/lib/format";
 import { closeLink, openLink, openFolder } from "@/lib/tauri";
 
 export default function ReceivePage() {
   const { link, phones, incoming, files, fileCount } = useTransfers();
   const { busy, message, run } = useAction();
+  const { language, t } = useLanguage();
+  const size = (bytes: number) => formatSize(bytes, language);
 
-  let status = phoneStatus(phones);
-  if (fileCount > 0) status = `${fileCount} ${fileCount === 1 ? "file" : "files"} received`;
-  if (incoming.length > 0) status = "Receiving files";
+  let status = phoneStatus(phones, t);
+  if (fileCount > 0) status = t.receive.received(fileCount);
+  if (incoming.length > 0) status = t.receive.receiving;
 
   const rows = [
     ...incoming.map((file) => (
       <FileRow
         key={file.id}
         name={file.name}
-        detail={`${formatSize(file.received)} of ${formatSize(file.total)}, ${formatSize(file.speed)}/s`}
+        detail={t.receive.progress(size(file.received), size(file.total), size(file.speed))}
         progress={file.total > 0 ? file.received / file.total : 0}
       />
     )),
     ...files.map((file) => (
-      <FileRow key={`${file.folder}/${file.name}`} name={file.name} detail={[formatSize(file.size), file.folder].filter(Boolean).join(", ")} done />
+      <FileRow key={`${file.folder}/${file.name}`} name={file.name} detail={joinDetails([size(file.size), file.folder], language)} done />
     )),
   ];
 
   return (
     <>
-      <PageHeader title="Receive" description="Bring photos and videos from your phone to this computer." />
+      <PageHeader title={t.nav.receive} description={t.receive.description} />
 
       {link ? (
         <LinkPanel
@@ -43,20 +46,20 @@ export default function ReceivePage() {
           phones={phones}
           status={status}
           rows={rows}
-          lastStep="Open the link and choose your photos and videos."
+          lastStep={t.receive.lastStep}
         >
           <Button icon="folder" onClick={() => run(openFolder)}>
-            Open folder
+            {t.common.openFolder}
           </Button>
           <Button variant="secondary" icon="stop" onClick={() => run(closeLink)}>
-            Stop
+            {t.common.stop}
           </Button>
         </LinkPanel>
       ) : (
         <EmptyState
           icon="receive"
-          title="Ready for your files"
-          description="Show a code, scan it with your iPhone or Android phone, and send photos and videos over your Wi-Fi."
+          title={t.receive.emptyTitle}
+          description={t.receive.emptyText}
         >
           <Button
             icon="scan"
@@ -64,7 +67,7 @@ export default function ReceivePage() {
             disabled={busy}
             onClick={() => run(openLink)}
           >
-            Show QR code
+            {t.receive.showCode}
           </Button>
         </EmptyState>
       )}

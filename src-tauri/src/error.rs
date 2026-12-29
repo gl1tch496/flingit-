@@ -1,8 +1,8 @@
 use std::{fmt, io};
 
-use serde::{Serialize, Serializer};
+use serde::{ser::SerializeStruct, Serialize, Serializer};
 
-/// Every error the backend can produce. The UI shows the text as it is.
+/// Every error the backend can produce. The UI translates them by their code.
 #[derive(Debug)]
 pub enum AppError {
     /// The desktop runtime failed to start or stopped unexpectedly.
@@ -19,6 +19,21 @@ pub enum AppError {
     Random,
     /// The link does not fit in a QR code.
     QrCode,
+}
+
+impl AppError {
+    /// Matches the keys of `errors` in `src/i18n/en.ts`.
+    fn code(&self) -> &'static str {
+        match self {
+            Self::Runtime(_) => "runtime",
+            Self::NoNetwork => "noNetwork",
+            Self::Server(_) => "server",
+            Self::Folder(_) => "folder",
+            Self::Settings(_) => "settings",
+            Self::Random => "random",
+            Self::QrCode => "qrCode",
+        }
+    }
 }
 
 impl fmt::Display for AppError {
@@ -56,6 +71,10 @@ impl From<tauri::Error> for AppError {
 
 impl Serialize for AppError {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.collect_str(self)
+        let detail = std::error::Error::source(self).map(ToString::to_string);
+        let mut error = serializer.serialize_struct("AppError", 2)?;
+        error.serialize_field("code", self.code())?;
+        error.serialize_field("detail", &detail)?;
+        error.end()
     }
 }

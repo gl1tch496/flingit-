@@ -21,7 +21,7 @@ use axum::{
         StatusCode,
     },
     middleware::{self, Next},
-    response::{IntoResponse, Response},
+    response::{Html, IntoResponse, Response},
     routing::{get, post},
     serve::ListenerExt,
     Json, Router,
@@ -45,7 +45,7 @@ use crate::{
     devices::platform::Platform,
     error::AppError,
     random::random_id,
-    settings::{Organize, SettingsStore},
+    settings::{Language, Organize, SettingsStore},
     storage::{self, PartialFile},
 };
 
@@ -172,6 +172,15 @@ fn router(context: Context) -> Router {
             get(|| asset("text/javascript", include_bytes!("phone/app.js"))),
         )
         .route(
+            &format!("{base}/text.js"),
+            get(|| {
+                asset(
+                    "text/javascript; charset=utf-8",
+                    include_bytes!("phone/text.js"),
+                )
+            }),
+        )
+        .route(
             &format!("{base}/style.css"),
             get(|| asset("text/css", include_bytes!("phone/style.css"))),
         )
@@ -241,11 +250,12 @@ async fn page(
             platform: platform_of(&headers),
         },
     );
-    asset(
-        "text/html; charset=utf-8",
-        include_bytes!("phone/index.html"),
-    )
-    .await
+    let html = include_str!("phone/index.html");
+    Html(match context.settings.language() {
+        Language::En => html.to_owned(),
+        // The script replaces the texts.
+        Language::Ar => html.replacen(r#"<html lang="en">"#, r#"<html lang="ar" dir="rtl">"#, 1),
+    })
 }
 
 #[derive(Deserialize)]
@@ -345,7 +355,7 @@ async fn send_file(
     let (path, name) = context
         .transfers
         .shared_file(&id)
-        .ok_or(Refusal(StatusCode::NOT_FOUND, "This file is not shared"))?;
+        .ok_or(Refusal(StatusCode::NOT_FOUND, "notShared"))?;
     let mut file = File::open(path).await.map_err(|_| NOT_READ)?;
     let size = file.metadata().await.map_err(|_| NOT_READ)?.len();
 
@@ -420,7 +430,7 @@ struct FileQuery {
     day: Option<String>,
 }
 
-/// Why a file was refused. The text is shown on the phone.
+/// Why a file was refused. The phone page has a text for each code.
 struct Refusal(StatusCode, &'static str);
 
 impl IntoResponse for Refusal {
@@ -430,23 +440,11 @@ impl IntoResponse for Refusal {
     }
 }
 
-const NOT_SAVED: Refusal = Refusal(
-    StatusCode::INTERNAL_SERVER_ERROR,
-    "The computer could not save it",
-);
-const NO_SPACE: Refusal = Refusal(
-    StatusCode::INSUFFICIENT_STORAGE,
-    "The computer does not have enough free space",
-);
-const NOT_READ: Refusal = Refusal(
-    StatusCode::INTERNAL_SERVER_ERROR,
-    "The computer could not read this file",
-);
-const INTERRUPTED: Refusal = Refusal(StatusCode::BAD_REQUEST, "The upload was interrupted");
-const UNSUPPORTED: Refusal = Refusal(
-    StatusCode::UNSUPPORTED_MEDIA_TYPE,
-    "This is not a supported photo or video",
-);
+const NOT_SAVED: Refusal = Refusal(StatusCode::INTERNAL_SERVER_ERROR, "notSaved");
+const NO_SPACE: Refusal = Refusal(StatusCode::INSUFFICIENT_STORAGE, "noSpace");
+const NOT_READ: Refusal = Refusal(StatusCode::INTERNAL_SERVER_ERROR, "notRead");
+const INTERRUPTED: Refusal = Refusal(StatusCode::BAD_REQUEST, "interrupted");
+const UNSUPPORTED: Refusal = Refusal(StatusCode::UNSUPPORTED_MEDIA_TYPE, "unsupported");
 
 /// Removes the progress row however the upload ends.
 struct IncomingRow {
@@ -473,12 +471,9 @@ async fn receive_file(
     let total = headers
         .get(header::CONTENT_LENGTH)
         .and_then(|value| value.to_str().ok()?.parse::<u64>().ok())
-        .ok_or(Refusal(StatusCode::LENGTH_REQUIRED, "The size is missing"))?;
+        .ok_or(Refusal(StatusCode::LENGTH_REQUIRED, "interrupted"))?;
     if context.transfers.incoming_count() >= MAX_UPLOADS {
-        return Err(Refusal(
-            StatusCode::TOO_MANY_REQUESTS,
-            "Too many files at once",
-        ));
+        return Err(Refusal(StatusCode::TOO_MANY_REQUESTS, "tooMany"));
     }
 
     let settings = context.settings.get();
@@ -525,10 +520,7 @@ async fn receive_file(
 
     while let Some(chunk) = next_chunk(&mut body).await? {
         if !context.transfers.is_current(&context.token) {
-            return Err(Refusal(
-                StatusCode::GONE,
-                "The link was closed on the computer",
-            ));
+            return Err(Refusal(StatusCode::GONE, "closed"));
         }
 
         if !checked {

@@ -21,6 +21,13 @@ function element(tag, className, text = "") {
   return node;
 }
 
+/** Names keep their own direction, so a Latin one still starts at its first letter. */
+function fileName(name) {
+  const node = element("span", "name", name);
+  node.dir = "auto";
+  return node;
+}
+
 function formatPlate(name) {
   const format = name.includes(".") ? name.split(".").pop().slice(0, 4).toUpperCase() : "";
   const plate = element("span", "format", format);
@@ -30,11 +37,11 @@ function formatPlate(name) {
 
 function add(file) {
   const row = element("li", "");
-  const state = element("span", "state", "Waiting");
+  const state = element("span", "state", text.waiting);
   const progress = element("progress", "");
   progress.max = 1;
   progress.value = 0;
-  row.append(formatPlate(file.name), element("span", "name", file.name), state, progress);
+  row.append(formatPlate(file.name), fileName(file.name), state, progress);
   list.append(row);
   queue.push({ file, row, state, progress });
   counts.total += 1;
@@ -89,25 +96,24 @@ function send({ file, state, progress }) {
     request.upload.onprogress = (event) => {
       const part = event.total ? event.loaded / event.total : 0;
       progress.value = part;
-      state.textContent = part < 1 ? `${Math.floor(part * 100)}%` : "Saving";
+      state.textContent = part < 1 ? `${Math.floor(part * 100)}%` : text.saving;
     };
     request.onload = () => {
-      if (request.status === 201) return resolve("Sent");
-      if (request.status === 200) return resolve("Already there");
-      if (request.status === 410) return reject(new Error("The link is closed. Scan a new code"));
-      reject(new Error(request.responseText || "Not sent"));
+      if (request.status === 201) return resolve(text.sent);
+      if (request.status === 200) return resolve(text.alreadyThere);
+      const code = request.status === 410 ? "closed" : request.responseText;
+      reject(new Error(text.errors[code] ?? text.errors.unknown));
     };
-    request.onerror = () => reject(new Error("The computer cannot be reached"));
+    request.onerror = () => reject(new Error(text.errors.unreachable));
     request.send(file);
   });
 }
 
 function showSummary() {
   const { total, sent, failed } = counts;
-  const failedText = failed ? `, ${failed} not sent` : "";
   summary.textContent = sending
-    ? `${sent + failed} of ${total} done. Keep this page open and the screen on.`
-    : `${sent} of ${total} sent${failedText}.`;
+    ? text.progress(sent + failed, total)
+    : text.result(sent, total, failed);
 }
 
 const REFRESH_MS = 2000;
@@ -126,17 +132,17 @@ function showShared(files) {
 
   for (const { id, name } of files) {
     if (sharedRows.has(id)) continue;
-    const open = element("a", "", "Open");
+    const open = element("a", "", text.open);
     open.href = `shared/${id}`;
     open.target = "_blank";
-    open.ariaLabel = `Open ${name}`;
-    const save = element("a", "", "Save");
+    open.ariaLabel = `${text.open} ${name}`;
+    const save = element("a", "", text.save);
     save.href = `shared/${id}?save=1`;
     save.download = name;
-    save.ariaLabel = `Save ${name}`;
+    save.ariaLabel = `${text.save} ${name}`;
 
     const row = element("li", "");
-    row.append(formatPlate(name), element("span", "name", name), open, save);
+    row.append(formatPlate(name), fileName(name), open, save);
     sharedList.append(row);
     sharedRows.set(id, row);
   }

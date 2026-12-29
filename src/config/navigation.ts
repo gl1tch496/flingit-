@@ -1,17 +1,19 @@
 import type { IconName } from "@/components/icons";
+import type { Messages } from "@/i18n";
 
 export interface NavigationItem {
   href: string;
-  label: string;
+  /** The key of its name in the translations. */
+  id: keyof Messages["nav"];
   icon: IconName;
 }
 
 export const navigation: readonly NavigationItem[] = [
-  { href: "/", label: "Receive", icon: "receive" },
-  { href: "/send", label: "Send", icon: "send" },
-  { href: "/history", label: "History", icon: "history" },
-  { href: "/devices", label: "Devices", icon: "phone" },
-  { href: "/settings", label: "Settings", icon: "settings" },
+  { href: "/", id: "receive", icon: "receive" },
+  { href: "/send", id: "send", icon: "send" },
+  { href: "/history", id: "history", icon: "history" },
+  { href: "/devices", id: "devices", icon: "phone" },
+  { href: "/settings", id: "settings", icon: "settings" },
 ];
 
 export const SIDEBAR_STORAGE_KEY = "flingit:sidebar";

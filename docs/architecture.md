@@ -14,6 +14,13 @@ Flingit is a [Tauri 2](https://v2.tauri.app) app: a Rust backend and a web UI in
 
 The collapsed state is an attribute on `<html>`, saved in `localStorage`. A small script in `<head>` restores it before the first paint, so it never flashes. CSS animates the sidebar width. The page itself keeps its width and only slides, so its content never re-wraps.
 
+### Languages
+
+- `src/i18n/en.ts` and `src/i18n/ar.ts` hold every text. TypeScript fails if a key is missing. The phone page has its own list in `transfer/phone/text.js`.
+- The language is saved in `localStorage` and set on `<html>` before the first paint, like the sidebar. The UI also sends it to Rust, for the phone page.
+- Arabic mirrors the whole layout. Use `ms-`, `pe-`, `start` and `end` classes instead of left and right.
+- Rust errors have a code, and the UI turns it into a sentence.
+
 ## Backend
 
 | Module | Purpose |
@@ -56,7 +63,9 @@ These pairs must match:
 | `TransferSnapshot` in `src/types/transfer.ts` | `Snapshot` in `transfer/transfers.rs` |
 | `MediaFile` in `src/types/transfer.ts` | `MediaFile` in `storage/mod.rs` |
 | `Settings` and `Options` in `src/types/settings.ts` | `Settings` and `Options` in `settings.rs` |
+| `Language` in `src/i18n/index.ts` | `Language` in `settings.rs` |
 | `AppInfo` in `src/types/app.ts` | `Settings` and `Options` in `src/types/settings.ts` | `Settings` and `Options` in `settings.rs` |
+| `Language` in `src/i18n/index.ts` | `Language` in `settings.rs` |
 | `AppInfo` in `commands/app.rs` |
 
 ## App icon

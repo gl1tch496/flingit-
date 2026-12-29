@@ -86,8 +86,15 @@
 
   --wave-height: clamp(120px, 22vh, 210px);
 
+  /* 1 when text runs to the right, -1 when it runs to the left. */
+  --reading-direction: 1;
+
   --sidebar-width: var(--sidebar-expanded);
   --content-shift: calc((var(--sidebar-expanded) - var(--sidebar-collapsed)) / 2);
+}
+
+:root[dir="rtl"] {
+  --reading-direction: -1;
 }
 
 :root[data-sidebar="collapsed"] {
@@ -122,6 +129,16 @@
     cursor: pointer;
   }
 
+  /* Arabic letters are joined, so changed spacing would break the words. */
+  :lang(ar) * {
+    letter-spacing: 0 !important;
+  }
+
+  /* The static files are in English. See languageInitScript. */
+  :root[lang="ar"]:not([data-ready]) body {
+    visibility: hidden;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-periwinkle);
     outline-offset: 2px;
@@ -144,7 +161,7 @@
   .sidebar {
     position: fixed;
     inset-block: 0;
-    left: 0;
+    inset-inline-start: 0;
     z-index: 10;
     width: var(--sidebar-width);
     contain: layout;
@@ -220,7 +237,8 @@
   .app-main {
     position: fixed;
     /* Ends above the waves, so content never sits on them. */
-    inset: 0 0 var(--wave-height) var(--sidebar-collapsed);
+    inset-block: 0 var(--wave-height);
+    inset-inline: var(--sidebar-collapsed) 0;
     overflow: hidden auto;
     scrollbar-color: var(--color-line-strong) transparent;
     scrollbar-width: thin;
@@ -236,7 +254,7 @@
     min-height: 100%;
     margin-inline: auto;
     padding-top: var(--page-top);
-    translate: var(--content-shift) 0;
+    translate: calc(var(--content-shift) * var(--reading-direction)) 0;
     transition: translate var(--motion-sidebar);
   }
 }

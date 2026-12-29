@@ -8,14 +8,15 @@ import { cn } from "@/lib/cn";
 
 interface SidebarItemProps {
   item: NavigationItem;
+  label: string;
   active: boolean;
   collapsed: boolean;
 }
 
-export function SidebarItem({ item, active, collapsed }: SidebarItemProps) {
+export function SidebarItem({ item, label, active, collapsed }: SidebarItemProps) {
   return (
     <li className="relative h-(--sidebar-item-height)">
-      <Tooltip content={item.label} disabled={!collapsed}>
+      <Tooltip content={label} disabled={!collapsed}>
         <Link
           href={item.href}
           aria-current={active ? "page" : undefined}
@@ -33,8 +34,8 @@ export function SidebarItem({ item, active, collapsed }: SidebarItemProps) {
             />
           </span>
           <span className="sidebar-label">
-            <span className="interactive inline-block group-hover:translate-x-0.5">
-              {item.label}
+            <span className="interactive inline-block group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5">
+              {label}
             </span>
           </span>
         </Link>

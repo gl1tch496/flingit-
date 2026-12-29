@@ -8,25 +8,26 @@
     <title>Flingit</title>
     <link rel="icon" href="logo.png" />
     <link rel="stylesheet" href="style.css" />
+    <script src="text.js" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
     <main>
       <header>
         <img src="logo.png" alt="" width="68" height="68" />
-        <h1>Linked to your computer</h1>
-        <p>Files move straight over your <span class="keep">Wi-Fi</span>, without passing through the internet.</p>
+        <h1 data-text="title">Linked to your computer</h1>
+        <p data-text="intro">Files move straight over your Wi-Fi, without passing through the internet.</p>
       </header>
 
       <section id="shared" hidden>
-        <h2>From your computer</h2>
+        <h2 data-text="fromComputer">From your computer</h2>
         <ul id="shared-files" class="files"></ul>
-        <p class="hint">
+        <p class="hint" data-text="keepHint">
           To keep one in your photo library, open it, then touch and hold it or use Share.
         </p>
       </section>
 
-      <h2>To your computer</h2>
+      <h2 data-text="toComputer">To your computer</h2>
       <div class="actions">
         <label class="button primary">
           <input
@@ -34,11 +35,11 @@
             multiple
             accept="image/heic,image/heif,image/jpeg,image/png,image/webp,image/x-adobe-dng,.heic,.heif,.dng,video/mp4,video/quicktime,video/x-m4v,video/3gpp,video/webm,video/x-matroska,.mkv"
           />
-          Choose photos or videos
+          <span data-text="choose">Choose photos or videos</span>
         </label>
         <label class="button secondary">
           <input type="file" multiple />
-          Browse files
+          <span data-text="browse">Browse files</span>
         </label>
       </div>
 

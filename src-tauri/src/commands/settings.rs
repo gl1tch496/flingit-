@@ -4,7 +4,7 @@ use tokio::sync::oneshot;
 
 use crate::{
     error::AppError,
-    settings::{Options, Settings},
+    settings::{Language, Options, Settings},
     state::AppState,
     storage,
 };
@@ -12,6 +12,12 @@ use crate::{
 #[tauri::command]
 pub fn get_settings(state: State<'_, AppState>) -> Settings {
     state.settings.get()
+}
+
+/// Sets the language of the phone page.
+#[tauri::command]
+pub fn set_language(state: State<'_, AppState>, language: Language) {
+    state.settings.set_language(language);
 }
 
 /// Saves everything except the folder, which only the user can pick.
@@ -30,12 +36,13 @@ pub async fn choose_folder(
     app: AppHandle,
     window: WebviewWindow,
     state: State<'_, AppState>,
+    title: String,
 ) -> Result<Settings, AppError> {
     let (picked, choice) = oneshot::channel();
     app.dialog()
         .file()
         .set_parent(&window)
-        .set_title("Choose where to save files")
+        .set_title(title)
         .pick_folder(move |folder| {
             let _ = picked.send(folder);
         });

@@ -8,66 +8,65 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { IconButton } from "@/components/ui/icon-button";
 import { Message } from "@/components/ui/message";
 import { useAction } from "@/hooks/use-action";
+import { useLanguage } from "@/hooks/use-language";
 import { useTransfers } from "@/hooks/use-transfers";
-import { formatSize } from "@/lib/format";
+import { formatSize, joinDetails } from "@/lib/format";
 import { closeLink, shareFiles, unshareFile } from "@/lib/tauri";
-
-async function chooseFiles(): Promise<string | void> {
-  const skipped = await shareFiles();
-  if (skipped > 0) {
-    return `${skipped} ${skipped === 1 ? "file was" : "files were"} skipped. Flingit sends photos (HEIC, JPEG, PNG, WebP, DNG) and videos (MP4, MOV, 3GP, WebM, MKV).`;
-  }
-}
 
 export default function SendPage() {
   const { link, phones, shared } = useTransfers();
   const { busy, message, run } = useAction();
+  const { language, t } = useLanguage();
   const pickedUp = shared.filter((file) => file.pickedUp).length;
+
+  async function chooseFiles() {
+    const skipped = await shareFiles(t.send.dialogTitle, t.send.dialogFilter);
+    if (skipped > 0) return t.send.skipped(skipped);
+  }
 
   return (
     <>
-      <PageHeader title="Send" description="Bring photos and videos from this computer to your phone." />
+      <PageHeader title={t.nav.send} description={t.send.description} />
 
       {link && shared.length > 0 ? (
         <LinkPanel
           link={link}
           phones={phones}
           status={
-            pickedUp > 0 ? `${pickedUp} of ${shared.length} opened on phone` : phoneStatus(phones)
+            pickedUp > 0 ? t.send.opened(pickedUp, shared.length) : phoneStatus(phones, t)
           }
           rows={shared.map((file) => (
             <FileRow
               key={file.id}
               name={file.name}
-              detail={
-                file.pickedUp
-                  ? `${formatSize(file.size)}, opened on phone`
-                  : `${formatSize(file.size)}, ready`
-              }
+              detail={joinDetails(
+                [formatSize(file.size, language), file.pickedUp ? t.send.openedOnPhone : t.send.ready],
+                language,
+              )}
               done={file.pickedUp}
             >
               <IconButton
                 icon="stop"
-                label={`Remove ${file.name}`}
-                className="-mr-2 size-9!"
+                label={t.send.remove(file.name)}
+                className="-me-2 size-9!"
                 onClick={() => run(() => unshareFile(file.id))}
               />
             </FileRow>
           ))}
-          lastStep="Open the link and save your files."
+          lastStep={t.send.lastStep}
         >
           <Button icon="photo" disabled={busy} onClick={() => run(chooseFiles)}>
-            Add files
+            {t.send.add}
           </Button>
           <Button variant="secondary" icon="stop" onClick={() => run(closeLink)}>
-            Stop
+            {t.common.stop}
           </Button>
         </LinkPanel>
       ) : (
         <EmptyState
           icon="send"
-          title="Send files to your phone"
-          description="Choose photos and videos, then scan the code with your iPhone or Android phone to open them there."
+          title={t.send.emptyTitle}
+          description={t.send.emptyText}
         >
           <Button
             icon="photo"
@@ -75,7 +74,7 @@ export default function SendPage() {
             disabled={busy}
             onClick={() => run(chooseFiles)}
           >
-            Choose files
+            {t.send.choose}
           </Button>
         </EmptyState>
       )}

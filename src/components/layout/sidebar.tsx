@@ -7,6 +7,7 @@ import { Icon } from "@/components/icons";
 import { Tooltip } from "@/components/ui/tooltip";
 import { navigation } from "@/config/navigation";
 import { site } from "@/config/site";
+import { useLanguage } from "@/hooks/use-language";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { transitions } from "@/lib/motion";
 import { SidebarItem } from "./sidebar-item";
@@ -14,8 +15,9 @@ import { SidebarItem } from "./sidebar-item";
 export function Sidebar() {
   const pathname = usePathname();
   const { collapsed, toggle } = useSidebar();
+  const { t } = useLanguage();
   const activeIndex = navigation.findIndex((item) => item.href === pathname);
-  const toggleLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
+  const toggleLabel = collapsed ? t.nav.expandLabel : t.nav.collapseLabel;
 
   return (
     <aside id="sidebar" className="sidebar flex flex-col p-3">
@@ -26,7 +28,7 @@ export function Sidebar() {
         <span className="sidebar-label text-lg font-semibold tracking-tight">{site.name}</span>
       </div>
 
-      <nav aria-label="Main" className="mt-5">
+      <nav aria-label={t.nav.label} className="mt-5">
         <ul className="relative">
           {activeIndex >= 0 && (
             <motion.li
@@ -43,6 +45,7 @@ export function Sidebar() {
             <SidebarItem
               key={item.href}
               item={item}
+              label={t.nav[item.id]}
               active={index === activeIndex}
               collapsed={collapsed}
             />
@@ -61,9 +64,9 @@ export function Sidebar() {
           className="interactive flex h-(--sidebar-item-height) w-full items-center overflow-hidden rounded-control text-sm font-medium text-muted hover:bg-surface-hover hover:text-ink active:scale-[0.98]"
         >
           <span className="grid w-12 shrink-0 place-items-center">
-            <Icon name="sidebar" tone="inherit" />
+            <Icon name="sidebar" tone="inherit" className="rtl:-scale-x-100" />
           </span>
-          <span className="sidebar-label">Collapse</span>
+          <span className="sidebar-label">{t.nav.collapse}</span>
         </button>
       </Tooltip>
     </aside>

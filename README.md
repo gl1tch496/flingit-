@@ -30,6 +30,7 @@ Open **Send**, select **Choose files** and scan the code. Each file can be opene
 
 | Setting | What it does | Default |
 | --- | --- | --- |
+| Language | English or Arabic, for the app and the phone page | Your system's |
 | Save to | Where received files go | `Pictures/Flingit` |
 | Sort into folders | A folder for each day, or for iPhone and Android | Off |
 | Skip files you already have | Does not save an identical file twice | On |
@@ -75,7 +76,8 @@ Run these inside `src-tauri/`: `cargo fmt --check`, `cargo clippy -- -D warnings
 src/                 UI (Next.js, exported as static files)
   app/               Pages, layout and design tokens (globals.css)
   components/        layout/, transfer/, ui/ and icons/
-  config/            Navigation and product text
+  config/            Navigation and product name
+  i18n/              English and Arabic texts
   hooks/  lib/       Sidebar state, motion values, Rust calls
   types/             Types shared with Rust
 src-tauri/           Desktop app (Rust, Tauri 2)

@@ -8,28 +8,20 @@ import { Choice } from "@/components/ui/choice";
 import { Message } from "@/components/ui/message";
 import { Toggle } from "@/components/ui/toggle";
 import { useAction } from "@/hooks/use-action";
+import { setLanguage, useLanguage } from "@/hooks/use-language";
+import { describeError, languages } from "@/i18n";
 import { chooseFolder, getAppInfo, getSettings, resetFolder, saveOptions } from "@/lib/tauri";
 import type { AppInfo } from "@/types/app";
 import type { Options, Settings } from "@/types/settings";
 
-const organizeOptions = [
-  { value: "off", label: "Off" },
-  { value: "day", label: "By day" },
-  { value: "phone", label: "By phone" },
-] as const;
-
-const closeOptions = [
-  { value: 10, label: "10 min" },
-  { value: 30, label: "30 min" },
-  { value: 60, label: "1 hour" },
-  { value: 0, label: "Never" },
-] as const;
+const CLOSE_AFTER_MINUTES = [10, 30, 60, 0];
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [info, setInfo] = useState<AppInfo | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<unknown>(null);
   const { busy, message, run } = useAction();
+  const { language, t } = useLanguage();
 
   useEffect(() => {
     let current = true;
@@ -38,9 +30,8 @@ export default function SettingsPage() {
         if (!current) return;
         setSettings(nextSettings);
         setInfo(nextInfo);
-        if (!nextSettings) setProblem("Open the Flingit desktop app to change settings.");
       })
-      .catch((reason: unknown) => current && setProblem(String(reason)));
+      .catch((reason: unknown) => current && setProblem(reason));
     return () => {
       current = false;
     };
@@ -61,76 +52,90 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" description="Changes are saved right away." />
+      <PageHeader title={t.nav.settings} description={t.settings.description} />
 
-      {settings && (
-        <div className="mt-7 flex flex-col gap-4 pb-6">
-          <Section title="Received files">
-            <Row label="Save to" description={settings.folder} selectable>
-              {settings.customFolder && (
-                <Button variant="secondary" disabled={busy} onClick={() => apply(resetFolder)}>
-                  Reset
+      <div className="mt-7 flex flex-col gap-4 pb-6">
+        <Section title={t.settings.general}>
+          <Row label={t.settings.language} description={t.settings.languageText}>
+            <Choice
+              label={t.settings.language}
+              value={language}
+              options={languages}
+              onValueChange={setLanguage}
+            />
+          </Row>
+        </Section>
+
+        {settings && (
+          <>
+            <Section title={t.settings.receivedFiles}>
+              <Row label={t.settings.saveTo} description={settings.folder} selectable>
+                {settings.customFolder && (
+                  <Button variant="secondary" disabled={busy} onClick={() => apply(resetFolder)}>
+                    {t.settings.reset}
+                  </Button>
+                )}
+                <Button
+                  variant="secondary"
+                  icon="folder"
+                  disabled={busy}
+                  onClick={() => apply(() => chooseFolder(t.settings.dialogTitle))}
+                >
+                  {t.settings.change}
                 </Button>
-              )}
-              <Button
-                variant="secondary"
-                icon="folder"
-                disabled={busy}
-                onClick={() => apply(chooseFolder)}
-              >
-                Change
-              </Button>
-            </Row>
-            <Row label="Sort into folders" description="Makes a folder for each day or each kind of phone.">
-              <Choice
-                label="Sort into folders"
-                value={settings.organize}
-                options={organizeOptions}
-                onValueChange={(organize) => change({ organize })}
-              />
-            </Row>
-            <Row
-              label="Skip files you already have"
-              description="Compares every byte with files of the same name, so nothing is lost."
-            >
-              <Toggle
-                label="Skip files you already have"
-                checked={settings.skipDuplicates}
-                onCheckedChange={(skipDuplicates) => change({ skipDuplicates })}
-              />
-            </Row>
-            <Row
-              label="Keep the original date"
-              description="Uses the date your phone gives, so files sort by when they were made."
-            >
-              <Toggle
-                label="Keep the original date"
-                checked={settings.keepDates}
-                onCheckedChange={(keepDates) => change({ keepDates })}
-              />
-            </Row>
-          </Section>
+              </Row>
+              <Row label={t.settings.organize} description={t.settings.organizeText}>
+                <Choice
+                  label={t.settings.organize}
+                  value={settings.organize}
+                  options={[
+                    { value: "off", label: t.settings.organizeOff },
+                    { value: "day", label: t.settings.organizeDay },
+                    { value: "phone", label: t.settings.organizePhone },
+                  ]}
+                  onValueChange={(organize) => change({ organize })}
+                />
+              </Row>
+              <Row label={t.settings.skip} description={t.settings.skipText}>
+                <Toggle
+                  label={t.settings.skip}
+                  checked={settings.skipDuplicates}
+                  onCheckedChange={(skipDuplicates) => change({ skipDuplicates })}
+                />
+              </Row>
+              <Row label={t.settings.keepDate} description={t.settings.keepDateText}>
+                <Toggle
+                  label={t.settings.keepDate}
+                  checked={settings.keepDates}
+                  onCheckedChange={(keepDates) => change({ keepDates })}
+                />
+              </Row>
+            </Section>
 
-          <Section title="Link">
-            <Row label="Close when unused" description="Ends a forgotten QR code. Running transfers are never cut.">
-              <Choice
-                label="Close when unused"
-                value={settings.closeAfterMinutes}
-                options={closeOptions}
-                onValueChange={(closeAfterMinutes) => change({ closeAfterMinutes })}
-              />
-            </Row>
-          </Section>
+            <Section title={t.settings.link}>
+              <Row label={t.settings.close} description={t.settings.closeText}>
+                <Choice
+                  label={t.settings.close}
+                  value={settings.closeAfterMinutes}
+                  options={CLOSE_AFTER_MINUTES.map((minutes) => ({
+                    value: minutes,
+                    label: minutes === 0 ? t.settings.never : t.settings.minutes(minutes),
+                  }))}
+                  onValueChange={(closeAfterMinutes) => change({ closeAfterMinutes })}
+                />
+              </Row>
+            </Section>
 
-          {info && (
-            <p className="text-center text-xs text-muted">
-              {info.name} {info.version}
-            </p>
-          )}
-        </div>
-      )}
+            {info && (
+              <p className="text-center text-xs text-muted">
+                {info.name} {info.version}
+              </p>
+            )}
+          </>
+        )}
+      </div>
 
-      <Message>{message ?? problem}</Message>
+      <Message>{message ?? (problem === null ? null : describeError(problem, t))}</Message>
     </>
   );
 }
@@ -157,9 +162,10 @@ function Row({ label, description, selectable, children }: RowProps) {
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">{label}</p>
         <p
+          dir={selectable ? "auto" : undefined}
           className={
             selectable
-              ? "mt-0.5 truncate text-xs text-muted select-text"
+              ? "mt-0.5 truncate text-xs text-muted select-text rtl:text-right"
               : "mt-0.5 text-xs text-pretty text-muted"
           }
         >

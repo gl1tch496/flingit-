@@ -4,6 +4,7 @@ fn main() {
     let manifest = tauri_build::AppManifest::new().commands(&[
         "get_app_info",
         "get_settings",
+        "set_language",
         "save_options",
         "choose_folder",
         "reset_folder",

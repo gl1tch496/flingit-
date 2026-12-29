@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useLanguage } from "@/hooks/use-language";
 import { cn } from "@/lib/cn";
 import { offsets, transitions } from "@/lib/motion";
 
@@ -14,15 +15,16 @@ interface TooltipProps {
   children: ReactNode;
 }
 
-/** Shows a label to the right of a control on hover and keyboard focus. */
+/** Shows a label after a control, in reading direction, on hover and keyboard focus. */
 export function Tooltip({ content, disabled = false, className, children }: TooltipProps) {
   const anchor = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
+  const isRtl = useLanguage().direction === "rtl";
   const open = position !== null && !disabled;
 
   function show() {
     const box = anchor.current?.getBoundingClientRect();
-    if (box) setPosition({ x: box.right, y: box.top + box.height / 2 });
+    if (box) setPosition({ x: isRtl ? window.innerWidth - box.left : box.right, y: box.top + box.height / 2 });
   }
 
   const hide = () => setPosition(null);
@@ -57,9 +59,9 @@ export function Tooltip({ content, disabled = false, className, children }: Tool
                 key="tooltip"
                 aria-hidden="true"
                 data-tooltip=""
-                className="pointer-events-none fixed z-50 ml-5"
-                style={{ left: position.x, top: position.y }}
-                initial={{ opacity: 0, x: -offsets.tooltip }}
+                className="pointer-events-none fixed z-50 ms-5"
+                style={{ [isRtl ? "right" : "left"]: position.x, top: position.y }}
+                initial={{ opacity: 0, x: isRtl ? offsets.tooltip : -offsets.tooltip }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0 }}
                 transition={transitions.tooltip}

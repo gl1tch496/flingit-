@@ -52,6 +52,15 @@ main {
   padding: max(3rem, env(safe-area-inset-top)) 1.5rem 11rem;
 }
 
+/* Arabic letters are joined, so extra or missing space would break them. */
+:lang(ar) * {
+  letter-spacing: 0 !important;
+}
+
+[dir="rtl"] .files .name {
+  text-align: right;
+}
+
 header {
   text-align: center;
 }
@@ -82,10 +91,6 @@ h2 {
   color: var(--muted);
   font-size: 0.875rem;
   text-wrap: pretty;
-}
-
-.keep {
-  white-space: nowrap;
 }
 
 .actions {
@@ -153,7 +158,8 @@ h2 {
   gap: 0.75rem;
   overflow: hidden;
   min-height: 3.75rem;
-  padding: 0.625rem 0.875rem 0.625rem 0.625rem;
+  padding-block: 0.625rem;
+  padding-inline: 0.625rem 0.875rem;
   border: 1px solid var(--line);
   border-radius: 0.875rem;
   background: var(--surface);
@@ -188,7 +194,7 @@ h2 {
 }
 
 .files a + a {
-  margin-left: -0.25rem;
+  margin-inline-start: -0.25rem;
 }
 
 .files a:focus-visible {
@@ -208,6 +214,11 @@ h2 {
   flex-shrink: 0;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* The reason gets its own line, so the name stays readable. */
+.files .failed .state {
+  flex-basis: 100%;
 }
 
 .files .failed {

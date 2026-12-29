@@ -21,14 +21,17 @@ export function FileRow({ name, detail, progress, done, children }: FileRowProps
   return (
     <motion.li
       layout="position"
-      className="relative flex h-15 shrink-0 items-center gap-3 overflow-hidden rounded-control border border-line bg-surface pr-3.5 pl-2.5 text-sm"
+      className="relative flex h-15 shrink-0 items-center gap-3 overflow-hidden rounded-control border border-line bg-surface ps-2.5 pe-3.5 text-sm"
       initial={{ opacity: 0, y: offsets.arrive }}
       animate={{ opacity: 1, y: 0 }}
       transition={transitions.arrive}
     >
       <FileIcon video={isVideo(name)} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{name}</span>
+        {/* Names keep their own direction, but line up with the rest. */}
+        <span dir="auto" className="block truncate font-medium rtl:text-right">
+          {name}
+        </span>
         <span className="block truncate text-xs text-muted tabular-nums">{detail}</span>
       </span>
       {done && <Icon name="done" size={20} tone="brand" />}
@@ -38,7 +41,7 @@ export function FileRow({ name, detail, progress, done, children }: FileRowProps
           role="progressbar"
           aria-label={name}
           aria-valuenow={Math.round(progress * 100)}
-          className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-(image:--brand-mesh)"
+          className="absolute inset-x-0 bottom-0 h-0.5 origin-left rtl:origin-right bg-(image:--brand-mesh)"
           style={{ scale: `${progress} 1` }}
         />
       )}

@@ -29,7 +29,7 @@ export function Toggle({ checked, onCheckedChange, label, disabled }: ToggleProp
       <span
         className={cn(
           "interactive size-5 rounded-full",
-          checked ? "translate-x-5 bg-on-brand" : "bg-muted",
+          checked ? "translate-x-5 bg-on-brand rtl:-translate-x-5" : "bg-muted",
         )}
       />
     </button>

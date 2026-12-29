@@ -5,22 +5,25 @@ import { PageHeader } from "@/components/layout/page-header";
 import { FileRow } from "@/components/transfer/file-row";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useLanguage } from "@/hooks/use-language";
 import { useTransfers } from "@/hooks/use-transfers";
-import { formatDate, formatSize } from "@/lib/format";
+import { describeError } from "@/i18n";
+import { formatDate, formatSize, joinDetails } from "@/lib/format";
 import { listFiles, openFolder } from "@/lib/tauri";
 import type { MediaFile } from "@/types/transfer";
 
 export default function HistoryPage() {
   const { fileCount } = useTransfers();
+  const { language, t } = useLanguage();
   const [files, setFiles] = useState<MediaFile[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
   // Reads the folder again whenever another file arrives.
   useEffect(() => {
     let current = true;
     listFiles()
       .then((result) => current && setFiles(result))
-      .catch((reason: unknown) => current && setError(String(reason)));
+      .catch((reason: unknown) => current && setError(reason));
     return () => {
       current = false;
     };
@@ -28,7 +31,7 @@ export default function HistoryPage() {
 
   return (
     <>
-      <PageHeader title="History" description="Photos and videos in your save folder." />
+      <PageHeader title={t.nav.history} description={t.history.description} />
 
       {files && files.length > 0 && (
         <>
@@ -37,9 +40,14 @@ export default function HistoryPage() {
               <FileRow
                 key={`${file.folder}/${file.name}`}
                 name={file.name}
-                detail={[formatSize(file.size), file.folder, formatDate(file.receivedAt)]
-                  .filter(Boolean)
-                  .join(", ")}
+                detail={joinDetails(
+                  [
+                    formatSize(file.size, language),
+                    file.folder,
+                    formatDate(file.receivedAt, language),
+                  ],
+                  language,
+                )}
                 done
               />
             ))}
@@ -47,9 +55,9 @@ export default function HistoryPage() {
           <Button
             icon="folder"
             className="my-6 self-start"
-            onClick={() => openFolder().catch((reason: unknown) => setError(String(reason)))}
+            onClick={() => openFolder().catch((reason: unknown) => setError(reason))}
           >
-            Open folder
+            {t.common.openFolder}
           </Button>
         </>
       )}
@@ -57,14 +65,14 @@ export default function HistoryPage() {
       {files?.length === 0 && (
         <EmptyState
           icon="history"
-          title="Nothing received yet"
-          description="Photos and videos you receive will be listed here."
+          title={t.history.emptyTitle}
+          description={t.history.emptyText}
         />
       )}
 
-      {error && (
+      {error !== null && (
         <p role="alert" className="mt-7 text-sm text-ink">
-          {error}
+          {describeError(error, t)}
         </p>
       )}
     </>

@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { useLanguage } from "@/hooks/use-language";
 import { transitions } from "@/lib/motion";
 
 /** Empty squares around the code. Cameras need at least four. */
@@ -43,6 +44,7 @@ function codePath(rows: string[]): string {
 
 /** The link as a QR code, cut into a plate of brushed metal. */
 export function QrCode({ rows }: { rows: string[] }) {
+  const { t } = useLanguage();
   const size = rows.length;
   const viewBox = [-QUIET_ZONE, -QUIET_ZONE, size + 2 * QUIET_ZONE, size + 2 * QUIET_ZONE].join(" ");
 
@@ -57,7 +59,7 @@ export function QrCode({ rows }: { rows: string[] }) {
         <div aria-hidden="true" className="metal-shine" />
         <svg
           role="img"
-          aria-label="QR code that opens the Flingit page on your phone"
+          aria-label={t.link.qrLabel}
           viewBox={viewBox}
           className="relative size-full"
         >

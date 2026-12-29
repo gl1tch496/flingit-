@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { sidebarInitScript } from "@/config/navigation";
 import { site } from "@/config/site";
+import { languageInitScript } from "@/i18n";
 import { motionCssVariables } from "@/lib/motion";
 import "./globals.css";
 
@@ -12,6 +13,8 @@ const figtree = localFont({
   variable: "--font-figtree",
   weight: "300 900",
   display: "block",
+  // The generated Arial fallback would also draw Arabic. The system font does it better.
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
@@ -22,7 +25,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    // The init script changes an attribute on <html> before React starts.
+    // The init script changes attributes on <html> before React starts.
     <html
       lang="en"
       className={figtree.variable}
@@ -30,7 +33,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: sidebarInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: `${languageInitScript};${sidebarInitScript}` }} />
       </head>
       <body>
         <AppShell>{children}</AppShell>

@@ -36,13 +36,15 @@ pub async fn share_files(
     app: AppHandle,
     window: WebviewWindow,
     state: State<'_, AppState>,
+    title: String,
+    filter: String,
 ) -> Result<usize, AppError> {
     let (picked, choice) = oneshot::channel();
     app.dialog()
         .file()
         .set_parent(&window)
-        .set_title("Choose photos and videos to send")
-        .add_filter("Photos and videos", &storage::extensions())
+        .set_title(title)
+        .add_filter(filter, &storage::extensions())
         .pick_files(move |files| {
             let _ = picked.send(files);
         });
