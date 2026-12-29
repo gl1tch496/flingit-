@@ -29,3 +29,9 @@ tokio-util = { version = "0.7.20", default-features = false, features = ["io"] }
 [workspace]
 # Picks dependency versions that support the `rust-version` above.
 resolver = "3"
+
+# A smaller app file. Only release builds take longer.
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true

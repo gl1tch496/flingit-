@@ -36,9 +36,10 @@ export default function HistoryPage() {
       {files && files.length > 0 && (
         <>
           <ul className="mt-7 flex flex-col gap-2">
-            {files.map((file) => (
+            {files.map((file, index) => (
               <FileRow
                 key={`${file.folder}/${file.name}`}
+                index={index}
                 name={file.name}
                 detail={joinDetails(
                   [

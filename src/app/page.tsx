@@ -23,16 +23,23 @@ export default function ReceivePage() {
   if (incoming.length > 0) status = t.receive.receiving;
 
   const rows = [
-    ...incoming.map((file) => (
+    ...incoming.map((file, index) => (
       <FileRow
         key={file.id}
+        index={index}
         name={file.name}
         detail={t.receive.progress(size(file.received), size(file.total), size(file.speed))}
         progress={file.total > 0 ? file.received / file.total : 0}
       />
     )),
-    ...files.map((file) => (
-      <FileRow key={`${file.folder}/${file.name}`} name={file.name} detail={joinDetails([size(file.size), file.folder], language)} done />
+    ...files.map((file, index) => (
+      <FileRow
+        key={`${file.folder}/${file.name}`}
+        index={incoming.length + index}
+        name={file.name}
+        detail={joinDetails([size(file.size), file.folder], language)}
+        done
+      />
     )),
   ];
 

@@ -1,4 +1,4 @@
-import { spring } from "motion";
+import { cubicBezier, spring } from "motion";
 import type { Transition } from "motion/react";
 
 /** The only place that defines durations, easings and springs. Seconds. */
@@ -12,6 +12,13 @@ const duration = {
   wave: 5,
   waveStagger: 0.35,
 } as const;
+
+/**
+ * The waves move so slowly that more frames look the same and only cost power.
+ * `duration.waveStagger` must be a whole number of these frames, so that all
+ * waves are drawn together.
+ */
+const WAVE_FRAMES_PER_SECOND = 20;
 
 const easeOut = [0.22, 1, 0.36, 1] as const;
 const easeInOut = [0.65, 0, 0.35, 1] as const;
@@ -32,6 +39,17 @@ export const transitions = {
 /** Distances in pixels. */
 export const offsets = { page: 4, tooltip: 4, arrive: 8 } as const;
 
+/** The same curve as a staircase, so the browser only draws when a step ends. */
+function stepped(curve: readonly [number, number, number, number], steps: number): string {
+  const ease = cubicBezier(...curve);
+  const percent = (step: number) => `${Number(((step / steps) * 100).toFixed(3))}%`;
+  const stairs = Array.from(
+    { length: steps },
+    (_, step) => `${ease((step + 0.5) / steps).toFixed(4)} ${percent(step)} ${percent(step + 1)}`,
+  );
+  return `linear(${stairs.join(", ")})`;
+}
+
 const seconds = (value: number) => `${value}s`;
 
 /**
@@ -48,5 +66,6 @@ export const motionCssVariables: Record<`--${string}`, string> = {
   "--motion-ease-out": `cubic-bezier(${easeOut.join(", ")})`,
   "--motion-ease-in-out": `cubic-bezier(${easeInOut.join(", ")})`,
   "--motion-ease-swell": `cubic-bezier(${easeSwell.join(", ")})`,
+  "--motion-ease-swell-stepped": stepped(easeSwell, duration.wave * WAVE_FRAMES_PER_SECOND),
   "--motion-sidebar": spring({ keyframes: [0, 1], ...settle }).toString(),
 };

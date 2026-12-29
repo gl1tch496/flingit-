@@ -35,9 +35,10 @@ export default function SendPage() {
           status={
             pickedUp > 0 ? t.send.opened(pickedUp, shared.length) : phoneStatus(phones, t)
           }
-          rows={shared.map((file) => (
+          rows={shared.map((file, index) => (
             <FileRow
               key={file.id}
+              index={index}
               name={file.name}
               detail={joinDetails(
                 [formatSize(file.size, language), file.pickedUp ? t.send.openedOnPhone : t.send.ready],

@@ -10,7 +10,24 @@ pub mod transfer;
 use error::AppError;
 use settings::SettingsStore;
 use state::AppState;
-use tauri::Manager;
+use tauri::{Manager, Window, WindowEvent};
+
+/// Windows keeps drawing a minimized window, so the page is told to stop moving.
+fn pause_while_minimized(window: &Window, event: &WindowEvent) {
+    if !matches!(event, WindowEvent::Resized(_)) {
+        return;
+    }
+    let (Ok(minimized), Some(page)) = (
+        window.is_minimized(),
+        window.get_webview_window(window.label()),
+    ) else {
+        return;
+    };
+    // This only fails while the window closes.
+    let _ = page.eval(format!(
+        "document.documentElement.toggleAttribute('data-minimized', {minimized})"
+    ));
+}
 
 /// Builds and runs the desktop app. Returns once the app has closed.
 pub fn run() -> Result<(), AppError> {
@@ -26,6 +43,7 @@ pub fn run() -> Result<(), AppError> {
             )));
             Ok(())
         })
+        .on_window_event(pause_while_minimized)
         .invoke_handler(tauri::generate_handler![
             commands::app::get_app_info,
             commands::settings::get_settings,

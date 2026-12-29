@@ -13,6 +13,12 @@ const empty: TransferSnapshot = {
   shared: [],
 };
 
+/** Keeps the parts that did not change, so the QR code is not drawn again. */
+function reuse(next: TransferSnapshot): TransferSnapshot {
+  if (!next.link || next.link.url !== snapshot.link?.url) return next;
+  return { ...next, link: snapshot.link };
+}
+
 let snapshot = empty;
 let watching = false;
 const listeners = new Set<() => void>();
@@ -23,7 +29,7 @@ function subscribe(listener: () => void) {
   if (!watching) {
     watching = true;
     watchTransfers((next) => {
-      snapshot = next;
+      snapshot = reuse(next);
       listeners.forEach((notify) => notify());
     }).catch((error: unknown) => {
       watching = false;

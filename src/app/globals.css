@@ -212,6 +212,13 @@
     animation-delay: calc(var(--wave-index) * var(--motion-wave-stagger) - 2 * var(--motion-wave));
   }
 
+  /* Older system webviews keep the smooth curve. It only costs more power. */
+  @supports (animation-timing-function: linear(0, 1)) {
+    .wave {
+      animation-timing-function: var(--motion-ease-swell-stepped);
+    }
+  }
+
   @keyframes wave-beat {
     from {
       transform: translate3d(-1.8%, 4%, 0) scaleY(0.94);
@@ -257,6 +264,11 @@
     translate: calc(var(--content-shift) * var(--reading-direction)) 0;
     transition: translate var(--motion-sidebar);
   }
+}
+
+/* Rust sets this while the window is minimized, because nobody can see it. */
+:root[data-minimized] * {
+  animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

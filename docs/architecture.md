@@ -26,6 +26,7 @@ Flingit is a [Tauri 2](https://v2.tauri.app) app: a Rust backend and a web UI in
 - The font and all assets are bundled, so the UI works offline.
 - `src/app/globals.css` holds every design token. Tailwind's own palette is removed, so only those colors exist.
 - `src/lib/motion.ts` holds every duration, easing and spring. The root layout passes the same values to CSS.
+- The waves are drawn 20 times a second, not at the full rate of the screen. They move so slowly that it looks the same. While the window is minimized on Windows, `lib.rs` tells the page to pause all motion.
 
 ### Sidebar
 

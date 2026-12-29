@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { Icon } from "@/components/icons";
 import { isVideo } from "@/lib/format";
 import { offsets, transitions } from "@/lib/motion";
@@ -9,6 +9,8 @@ import { offsets, transitions } from "@/lib/motion";
 interface FileRowProps {
   name: string;
   detail: string;
+  /** The place in the list. A row only slides to a new place when this changes. */
+  index: number;
   /** From 0 to 1. Leave it out for a file that is not moving. */
   progress?: number;
   /** Shows a check mark. */
@@ -17,7 +19,8 @@ interface FileRowProps {
   children?: ReactNode;
 }
 
-export function FileRow({ name, detail, progress, done, children }: FileRowProps) {
+/** Remembered, because every progress update renders the whole list. */
+export const FileRow = memo(function FileRow({ name, detail, progress, done, children }: FileRowProps) {
   return (
     <motion.li
       layout="position"
@@ -47,7 +50,7 @@ export function FileRow({ name, detail, progress, done, children }: FileRowProps
       )}
     </motion.li>
   );
-}
+});
 
 /** A photo or video as a small plate of brushed metal in the logo colors. */
 function FileIcon({ video }: { video: boolean }) {

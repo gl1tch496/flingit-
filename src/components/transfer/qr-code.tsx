@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { memo } from "react";
 import { useLanguage } from "@/hooks/use-language";
 import { transitions } from "@/lib/motion";
 
@@ -43,7 +44,7 @@ function codePath(rows: string[]): string {
 }
 
 /** The link as a QR code, cut into a plate of brushed metal. */
-export function QrCode({ rows }: { rows: string[] }) {
+export const QrCode = memo(function QrCode({ rows }: { rows: string[] }) {
   const { t } = useLanguage();
   const size = rows.length;
   const viewBox = [-QUIET_ZONE, -QUIET_ZONE, size + 2 * QUIET_ZONE, size + 2 * QUIET_ZONE].join(" ");
@@ -80,4 +81,4 @@ export function QrCode({ rows }: { rows: string[] }) {
       </div>
     </motion.div>
   );
-}
+});
